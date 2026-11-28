@@ -20070,91 +20070,7 @@ window.TEIA = (function (dados) {
   if (document.readyState !== 'loading') { try { injetar(); } catch (e) {} }
 })(window);
 </script>
-<script id="ucCheckinModo">
-/* Check-in: professor automático (geofence no polo ou "gerar evento") e aluno escolhe Manual ou Automático. */
-(function (g) {
-  'use strict';
-  var RAIO_PROF_M = 100;
-  function dist(a, b) {
-    var R = 6371000, toR = Math.PI / 180;
-    var dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
-    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-    return 2 * R * Math.asin(Math.sqrt(x));
-  }
-  function polos() { try { return DB.listar('polos') || []; } catch (e) { return []; } }
-  /* coordenadas do polo: campos lat/lng, ou o link do Google Maps (?q=lat,lng ou @lat,lng) salvo no cadastro */
-  function coordsDoPolo(p) {
-    if (p.lat != null && p.lng != null && !isNaN(+p.lat) && !isNaN(+p.lng)) return { lat: +p.lat, lng: +p.lng };
-    var s = String(p.gmaps || '');
-    var m = s.match(/[?&]q=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) || s.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-    return m ? { lat: +m[1], lng: +m[2] } : null;
-  }
-  function naTelaProfessor() { return !!document.getElementById('profCheckinPoloAuto') || !!document.getElementById('ucCardModoProf'); }
 
-  /* Professor: gera o evento de hoje (registra a presença na hora) */
-  g.ucProfGerarEvento = function () {
-    if (typeof g.professorCheckinAula !== 'function') return;
-    var sel = document.getElementById('profCheckinPoloAuto');
-    var p = polos()[0];
-    if (sel && !sel.value && p) sel.value = p.id;
-    g.professorCheckinAula();
-  };
-
-  /* Professor: automático por proximidade ao polo */
-  var ultimoAuto = null;
-  function verificarProximidade(pos) {
-    if (!naTelaProfessor()) return;
-    var atual = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    var perto = polos().filter(function (p) { var c = coordsDoPolo(p); return c && dist(atual, c) <= RAIO_PROF_M; })[0];
-    if (!perto || ultimoAuto === perto.id) return;
-    var sel = document.getElementById('profCheckinPoloAuto');
-    if (sel) sel.value = perto.id;
-    if (typeof g.professorCheckinAula === 'function') { ultimoAuto = perto.id; g.professorCheckinAula(); }
-  }
-  if (navigator.geolocation) {
-    try { navigator.geolocation.watchPosition(verificarProximidade, function () {}, { enableHighAccuracy: true, maximumAge: 30000 }); } catch (e) {}
-  }
-
-  function cartaoProfessor() {
-    var tab = document.getElementById('tab4');
-    if (!tab || document.getElementById('ucCardModoProf')) return;
-    var c = document.createElement('div'); c.id = 'ucCardModoProf'; c.className = 'card';
-    c.innerHTML = '<h3><i class="fas fa-user-check"></i> Check-in do professor</h3>' +
-      '<p class="mini">Automático: ao chegar no polo (até 100 m) sua presença é registrada sozinha. Também pode gerar o evento de hoje.</p>' +
-      '<button class="btn btn-gold" type="button" onclick="ucProfGerarEvento()"><i class="fas fa-calendar-check"></i> Gerar evento de hoje (registrar presença)</button>';
-    tab.insertBefore(c, tab.firstChild);
-  }
-
-  /* Aluno: escolhe Manual ou Automático (vale neste aparelho) */
-  function cartaoAluno() {
-    var tab = document.getElementById('tab2');
-    if (!tab || document.getElementById('ucCardModoAluno')) return;
-    var modo = localStorage.getItem('uc_checkin_modo') || 'manual';
-    var c = document.createElement('div'); c.id = 'ucCardModoAluno'; c.className = 'card';
-    c.innerHTML = '<h3><i class="fas fa-location-dot"></i> Como quero registrar minha presença</h3>' +
-      '<label style="display:block;margin:6px 0"><input type="radio" name="ucModoCheckin" value="manual" ' + (modo === 'manual' ? 'checked' : '') + '> Manual (eu toco no botão de check-in)</label>' +
-      '<label style="display:block;margin:6px 0"><input type="radio" name="ucModoCheckin" value="automatico" ' + (modo === 'automatico' ? 'checked' : '') + '> Automático (ao chegar no polo, com o app aberto)</label>' +
-      '<p class="mini">Escolha vale neste aparelho. Os dois registram a presença na avaliação semestral.</p>';
-    tab.insertBefore(c, tab.firstChild);
-    c.querySelectorAll('input[name="ucModoCheckin"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        localStorage.setItem('uc_checkin_modo', r.value);
-        if (typeof g.mostrarToast === 'function') g.mostrarToast('Check-in: ' + (r.value === 'automatico' ? 'automático' : 'manual'));
-      });
-    });
-  }
-
-  function atualizar() { try { cartaoAluno(); } catch (e) {} }
-  ['renderAbaProfessor', 'renderCheckin'].forEach(function (nome) {
-    var orig = g[nome];
-    if (typeof orig === 'function' && !orig.__ucModo) {
-      var novo = function () { var r = orig.apply(this, arguments); atualizar(); return r; };
-      novo.__ucModo = true; g[nome] = novo;
-    }
-  });
-  if (document.readyState !== 'loading') atualizar();
-})(window);
-</script>
 <script id="ucEventos">
 /* Eventos: o professor cria o evento (ex.: Roda do Porto no Museu do Amanhã), marca obrigatório,
    escolhe vários alunos e registra quem esteve presente. Alimenta o relatório de fim de ano do aluno. */
@@ -26815,6 +26731,7 @@ header .status,.app-status{border-radius:999px!important}
 
 <style id="ucAtualizacaoCompletaCSS">
 
+#ucCardModoAluno,#ucCardModoProf{display:none!important}
 .uc-prof-sec{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
 .uc-prof-sec h4{margin:0 0 4px;font-size:.82rem;color:#f4c95d;display:flex;align-items:center;gap:6px}
 .uc-cv-wrap{max-width:520px;margin:0 auto;background:#102a36;border:1.5px solid #20c77a;border-radius:18px;padding:16px;color:#d8edf0}
@@ -26849,6 +26766,13 @@ header .status,.app-status{border-radius:999px!important}
 <script id="ucAtualizacaoCompletaJS">
 
 (function(g){"use strict";
+try{localStorage.setItem("uc_checkin_modo","desativado")}catch(e){}
+function removerModoCheckin(){
+  try{localStorage.setItem("uc_checkin_modo","desativado")}catch(e){}
+  ["ucCardModoAluno","ucCardModoProf"].forEach(function(id){var e=document.getElementById(id);if(e)e.remove()});
+}
+removerModoCheckin();
+
 var PERFIL_DEF={
   nome:"Anderson dos Santos Ferreira",apelido:"Instrutor Dyno",atuacao:"Professor de Capoeira e Gestor Cultural",
   graduacao:"Professor - Marrom",tempoTreino:"Pequena África · Gestor Cultural",
@@ -26970,7 +26894,6 @@ document.addEventListener("input",function(ev){
   },25);
 });
 
-/* QR Code v5 (até 106 bytes) + Currículo Desportivo */
 g.ucTextoQRAluno=function(a){if(!a||!a.id)return"";if(!a.tokenPerfil){a.tokenPerfil=tokRnd();try{if(g.DB)DB.salvar("alunos",{tokenPerfil:a.tokenPerfil},a.id)}catch(e){}}return urlBase()+"?tk="+a.tokenPerfil};
 g.ucTextoQRProf=function(p){var pr=Object.assign({},obterProf(),p||{});if(!pr.tokenPerfil){pr.tokenPerfil=tokRnd();try{localStorage.setItem("uc_perfil_prof_v2",JSON.stringify(pr))}catch(e){}try{if(g.DB)DB.salvar("config",{tokenPerfil:pr.tokenPerfil},"perfilProfessor")}catch(e2){}}return urlBase()+"?profTk="+pr.tokenPerfil};
 
@@ -27068,7 +26991,6 @@ g.ucAbrirPerfilPublicoProf=function(){
   document.body.appendChild(bx);
 };
 
-/* Carteirinha Física (só símbolos + QR Code, sem foto nem dados escritos) */
 function ldImg(s){return new Promise(function(r){if(!s)return r(null);var i=new Image();i.crossOrigin="anonymous";i.onload=function(){r(i)};i.onerror=function(){r(null)};i.src=s})}
 function canvasFisica(p,ehProf){
   var W=1012,H=638,qr=ehProf?g.ucTextoQRProf(p):g.ucTextoQRAluno(p);
@@ -27126,7 +27048,6 @@ function injetarProfV3(){
   if(cv&&!el("ucBtnFisSel")){var fl=cv.querySelector(".flex-btn:last-of-type");if(fl){var b=document.createElement("button");b.id="ucBtnFisSel";b.type="button";b.className="btn btn-gold btn-mini";b.innerHTML='<i class="fas fa-id-badge"></i> Física do Aluno';b.onclick=function(){var s=el("ucProfNfcAluno"),a=s&&g.DB?DB.buscar("alunos",s.value):null;if(a)modalFisica(a,false)};fl.appendChild(b)}}
 }
 
-/* Notificações APK WebView + Sininho + Sub-abas */
 function somOn(){try{return localStorage.getItem(KEY_SOM)!=="0"}catch(e){return true}}
 function onAudio(){try{var C=g.AudioContext||g.webkitAudioContext;if(C){if(!audioCtx)audioCtx=new C();if(audioCtx.state==="suspended")audioCtx.resume().catch(function(){})}}catch(e){}}
 document.addEventListener("touchstart",onAudio,{once:true,passive:true});document.addEventListener("click",onAudio,{once:true,passive:true});
@@ -27204,17 +27125,18 @@ function mapearSubs(){
 
 var oRC=g.renderizarCarteirinha;if(typeof oRC==="function"&&!oRC.__v3){g.renderizarCarteirinha=function(a){var r=oRC.apply(this,arguments);try{aprimorarCard("ucCarteirinhaWrap",a,false,"cart-qrcode")}catch(e){}return r};g.renderizarCarteirinha.__v3=true}
 var oRP=g.renderAbaProfessor;if(typeof oRP==="function"&&!oRP.__v3){g.renderAbaProfessor=function(){var r=oRP.apply(this,arguments);setTimeout(function(){try{boxProf();injetarProfV3();mapearSubs()}catch(e){}},80);return r};g.renderAbaProfessor.__v3=true}
-var oRK=g.renderCheckin;if(typeof oRK==="function"&&!oRK.__v3){g.renderCheckin=function(){var r=oRK.apply(this,arguments);setTimeout(function(){var a=g.alunoLogado&&g.alunoLogado();if(a)drawQR(el("cart-qrcode-ck"),g.ucTextoQRAluno(a),74)},60);return r};g.renderCheckin.__v3=true}
-var oAb=g.abrirAba;if(typeof oAb==="function"&&!oAb.__v3){g.abrirAba=function(id){var me=el("tabsEquipe"),be=el("btnToggleEquipe");if((id==="tab1"||id==="tab2"||id==="tab3")&&me){me.style.display="none";me.classList.remove("aberta");if(be)be.classList.remove("active")}var r=oAb.apply(this,arguments);setTimeout(function(){mapearSubs();centrarSub(id)},90);return r};g.abrirAba.__v3=true}
+var oRK=g.renderCheckin;if(typeof oRK==="function"&&!oRK.__v3){g.renderCheckin=function(){var r=oRK.apply(this,arguments);removerModoCheckin();setTimeout(function(){removerModoCheckin();var a=g.alunoLogado&&g.alunoLogado();if(a)drawQR(el("cart-qrcode-ck"),g.ucTextoQRAluno(a),74)},60);return r};g.renderCheckin.__v3=true}
+var oAb=g.abrirAba;if(typeof oAb==="function"&&!oAb.__v3){g.abrirAba=function(id){var me=el("tabsEquipe"),be=el("btnToggleEquipe");if((id==="tab1"||id==="tab2"||id==="tab3")&&me){me.style.display="none";me.classList.remove("aberta");if(be)be.classList.remove("active")}var r=oAb.apply(this,arguments);setTimeout(function(){removerModoCheckin();mapearSubs();centrarSub(id)},90);return r};g.abrirAba.__v3=true}
 
 try{var qs=new URLSearchParams(location.search);if(qs.get("tk"))g.ucAbrirPerfilPublico(qs.get("tk"));else if(qs.get("profTk"))g.ucAbrirPerfilPublicoProf()}catch(e){}
 setInterval(function(){
+  removerModoCheckin();
   var hd=el("headerAppTopo"),st=el("firebaseStatus");
   if(hd&&st&&!el("ucBellBtn")){var w=document.createElement("div");w.className="uc-header-right";var b=document.createElement("button");b.id="ucBellBtn";b.type="button";b.innerHTML='<i class="fas fa-bell"></i><span id="ucBellBadge">0</span>';b.onclick=g.ucAbrirCentralNotificacoes;hd.insertBefore(w,st);w.appendChild(b);w.appendChild(st)}
   badgeSino();mapearSubs();
   var av=el("cardAvisoAvaliacaoObrigatoria");if(av){var bt=av.querySelector("button");if(bt&&!bt.__r){bt.__r=1;bt.setAttribute("onclick","ucIrPara('tab3','evolucao','cardTesteConhecimento')")}}
-},1800);
-setTimeout(function(){boxProf();injetarProfV3();var a=g.alunoLogado&&g.alunoLogado();if(a)aprimorarCard("ucCarteirinhaWrap",a,false,"cart-qrcode")},900);
+},1500);
+setTimeout(function(){removerModoCheckin();boxProf();injetarProfV3();var a=g.alunoLogado&&g.alunoLogado();if(a)aprimorarCard("ucCarteirinhaWrap",a,false,"cart-qrcode")},800);
 })(window);
 
 </script>
