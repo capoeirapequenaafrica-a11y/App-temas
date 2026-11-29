@@ -3,6 +3,20 @@
 <!-- TEIA: mapa de dados, conexoes, permissoes e navegacao embutido no script #ucTeiaMapa. Remocoes devem ser registradas em removidos_jogos. -->
 
 <head>
+<script>
+/* CONTROLE DOS TEMPORIZADORES: contagem de intervalos (sem pausar por document.hidden).
+   A trava de visibilidade foi removida para não interromper navegação/atualização de abas. */
+(function () {
+  var nativo = window.setInterval.bind(window);
+  var criados = 0;
+  window.setInterval = function (fn, ms) {
+    criados++;
+    return nativo(fn, ms);
+  };
+  window.ucTemporizadoresCriados = function () { return criados; };
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -1368,7 +1382,7 @@ var EQUIPE_PAPEIS = [
   { id: 'dev', nome: 'Dev / Suporte' }
 ];
 
-var COLECOES = ['agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'metasAluno', 'fotosTreino', 'chatAlunos', 'curriculoRegistros', 'curriculoSemanal'];
+var COLECOES = ['agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'metasAluno', 'fotosTreino', 'chatAlunos', 'curriculoRegistros', 'curriculoSemanal', 'criteriosAvaliacaoGraduacao'];
 
 var CONFIG_PADRAO = {
   tituloApp: 'Universo Capoeira',
@@ -1377,7 +1391,7 @@ var CONFIG_PADRAO = {
   logo2: '',
   fotoInicio: '',
   tempoTimerSegundos: 90,
-  toleranciaAtrasoMin: 15,
+  toleranciaAtrasoMin: 10,
   janelaCheckinMin: 10,
   horasPorAula: 1.5,
   graduacoes: GRADUACOES_PADRAO.slice(),
@@ -1425,6 +1439,8 @@ function tornarCardsColapsaveis(container, padraoFechado) {
   if (!container) return;
   var cards = filhosDiretos(container, '.card');
   cards.forEach(function (card) {
+    /* áreas de login nunca viram retráteis */
+    if (card.classList.contains('lock-card') || card.classList.contains('uc-login') || card.id === 'cardAlunoLogin') return;
     var titulo = filhosDiretos(card, 'h3')[0];
     /* título já retrátil (ou com gatilho próprio) não mexe; se o conteúdo foi redesenhado e o título é novo, prepara de novo */
     if (!titulo || titulo.classList.contains('titulo-colapsavel') || titulo.hasAttribute('onclick')) return;
@@ -2306,7 +2322,7 @@ function autenticarAlunoNuvem(btn) {
 
     /* Se o banco ainda não terminou a primeira carga, aguarda antes de usar o
        cache offline. Isso evita o falso "Aluno não encontrado". */
-    if (!carregado && tentativas < 120) {
+    if (!carregado && tentativas < 16) {
       setTimeout(procurar, 250);
       return;
     }
@@ -2435,17 +2451,20 @@ function montarLoginEquipe(container, papelRequerido) {
     ? '<option value="dev">Dev (primeiro acesso)</option>'
     : EQUIPE_PAPEIS.map(function (p) { return '<option value="' + p.id + '">' + p.nome + '</option>'; }).join('');
   container.innerHTML =
-    '<div class="card lock-card">' +
-      '<h3 style="color:var(--gold);"><i class="fas fa-lock"></i> Área restrita — ' + esc(rotulo) + '</h3>' +
+    '<div class="card lock-card uc-login" data-uc-login="' + papelRequerido + '">' +
+      '<h3 style="color:var(--gold);margin:0 0 6px"><i class="fas fa-lock"></i> Área restrita — ' + esc(rotulo) + '</h3>' +
       (semEquipe
         ? '<div class="aviso-info"><i class="fas fa-star"></i> Nenhum acesso de equipe cadastrado ainda. Crie o primeiro acesso (perfil <strong>Dev</strong>) para liberar as áreas Professor, ADM e Dev.</div>'
-        : '<p class="mini">Entre com o nome e a senha cadastrados pela equipe.</p>') +
-      '<label class="campo-label">Nome</label>' +
-      '<input id="equipeLoginNome' + sufixo + '" placeholder="Nome de usuário da equipe">' +
-      '<label class="campo-label">Senha</label>' +
-      '<input id="equipeLoginSenha' + sufixo + '" type="password" placeholder="Senha">' +
-      (semEquipe ? '<label class="campo-label">Perfil</label><select id="equipeLoginPapel' + sufixo + '">' + opcoes + '</select>' : '') +
-      '<button class="btn" onclick="autenticarEquipe(\'' + papelRequerido + '\')"><i class="fas fa-sign-in-alt"></i> Entrar</button>' +
+        : '<p class="mini" style="margin:0 0 8px">Entre com o nome e a senha cadastrados pela equipe.</p>') +
+      '<label class="campo-label" for="equipeLoginNome' + sufixo + '">Nome</label>' +
+      '<input id="equipeLoginNome' + sufixo + '" placeholder="Nome de usuário da equipe" autocomplete="username">' +
+      '<label class="campo-label" for="equipeLoginSenha' + sufixo + '">Senha</label>' +
+      '<input id="equipeLoginSenha' + sufixo + '" type="password" placeholder="Senha" autocomplete="current-password">' +
+      (semEquipe ? '<label class="campo-label" for="equipeLoginPapel' + sufixo + '">Perfil</label><select id="equipeLoginPapel' + sufixo + '">' + opcoes + '</select>' : '') +
+      '<div class="uc-login-botoes" style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +
+        '<button class="btn" type="button" onclick="autenticarEquipe(\'' + papelRequerido + '\')"><i class="fas fa-sign-in-alt"></i> Entrar</button>' +
+        '<button id="btnPadrao_' + papelRequerido + '" class="btn btn-secondary" type="button" onclick="ucLoginPadraoEquipe(\'' + papelRequerido + '\')"><i class="fas fa-th"></i> Entrar com padrão</button>' +
+      '</div>' +
     '</div>';
   return false;
 }
@@ -4266,7 +4285,7 @@ function avaliarAtrasoHoje() {
   if (!aula) { box.style.display = 'none'; return; }
   var inicio = minutosDoHM(aula.horaInicio);
   var agora = agoraEmMinutos();
-  var atrasado = inicio !== null && agora > (inicio + (CONFIG.toleranciaAtrasoMin || 15));
+  var atrasado = inicio !== null && agora > (inicio + (CONFIG.toleranciaAtrasoMin || 10));
   box.style.display = atrasado ? 'block' : 'none';
   if (atrasado && $('justificativaAtrasoInput') && !$('justificativaAtrasoInput').placeholder.match(/atraso de/)) {
     $('justificativaAtrasoInput').placeholder = 'Ex: trânsito, imprevisto no trabalho... (aula começou ' + aula.horaInicio + ')';
@@ -6373,7 +6392,7 @@ function salvarConfiguracaoAdm() {
     logo2: logo2,
     fotoInicio: urlSegura(($('cfgFotoInicio') && $('cfgFotoInicio').value || '').trim()),
     tempoTimerSegundos: Math.max(10, parseInt($('cfgTimer').value, 10) || 90),
-    toleranciaAtrasoMin: Math.max(0, parseInt($('cfgTolerancia').value, 10) || 15),
+    toleranciaAtrasoMin: Math.max(0, parseInt($('cfgTolerancia').value, 10) || 10),
     janelaCheckinMin: Math.max(0, parseInt($('cfgJanelaCheckin').value, 10) || 10),
     horasPorAula: Math.max(0.5, Math.min(8, parseFloat(($('cfgHorasPorAula') || {}).value) || 1.5)),
     graduacoes: graduacoes
@@ -9900,7 +9919,7 @@ iniciarApp();
   function iniciarVigia() {
     if (typeof MutationObserver === 'undefined') return;
     var ultimaChecagem = 0;
-    new MutationObserver(function (muts) {
+    var vigiaSemObservador = function (muts) {
       if (ocupado || agenda) return;
       /* ignora mudanças só de avisos (toast) e modais, que não afetam as abas */
       var relevante = muts.some(function (m) {
@@ -9914,7 +9933,13 @@ iniciarApp();
         agenda = 0; ultimaChecagem = Date.now(); ocupado = true;
         try { checar('remoção detectada'); } finally { ocupado = false; }
       }, espera);
-    }).observe(document.body, { childList: true, subtree: true });
+    };
+    /* sem observador: confere só quando o usuário troca de aba */
+    document.addEventListener('click', function (e) {
+      if (!(e.target && e.target.closest && e.target.closest('.tabs button, .tabs-equipe button'))) return;
+      if (agenda) return;
+      agenda = setTimeout(function () { agenda = 0; ultimaChecagem = Date.now(); ocupado = true; try { checar('troca de aba'); } finally { ocupado = false; } }, 400);
+    }, true);
   }
 
   function htmlIntegridade(d) {
@@ -13201,7 +13226,7 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
     if (document.hidden || jogando()) return; /* nunca roda enquanto joga ou com a tela apagada */
     var pais = [];
     document.querySelectorAll('.tab-content .card').forEach(function (c) {
-      if (c.id === 'cardAlunoPainel') return;
+      if (c.id === 'cardAlunoPainel' || c.id === 'cardAlunoLogin' || c.classList.contains('uc-login') || c.classList.contains('lock-card')) return;
       var h = filhosDiretos(c, 'h3')[0];
       if (!h || h.classList.contains('titulo-colapsavel') || h.hasAttribute('onclick')) return;
       var p = c.parentNode; if (p && pais.indexOf(p) < 0) pais.push(p);
@@ -13223,8 +13248,10 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
     return false;
   }
   try {
-    var obsRet = new MutationObserver(function (ms) { if (temCardNovo(ms)) agendarRetratil(); });
-    document.querySelectorAll('.tab-content').forEach(function (t) { obsRet.observe(t, { childList: true, subtree: true }); }); /* só as abas, nunca as telas dos jogos */
+    /* sem observador: os cards são preparados só quando o usuário troca de aba */
+    document.querySelectorAll('.tabs button, .tabs-equipe button').forEach(function (b) {
+      b.addEventListener('click', function () { setTimeout(agendarRetratil, 350); }, true);
+    });
   } catch (e) {}
   /* rede de segurança: se tocar num título que ainda não ficou retrátil (card acabou de ser redesenhado), prepara na hora e alterna */
   document.addEventListener('click', function (e) {
@@ -15187,7 +15214,7 @@ function dsUsarSugestao() {
       '<div style="margin-top:10px;border-top:1px solid #20c77a66;padding-top:8px;font-size:.72rem">QR e NFC usarão o mesmo link individual após concluir o cadastro.</div></div>' +
       '<div id="ucCadPreviaCurriculo" style="margin:8px 0;padding:12px;border:1px solid #28505a;border-radius:12px;background:#102a36;color:#d8edf0">' +
       '<b style="color:#20c77a">PRÉVIA DO CURRÍCULO DESPORTIVO</b><div id="ucCadCvNome" style="margin-top:6px">Seu nome aparecerá aqui</div><div id="ucCadCvCorda" style="font-size:.8rem;color:#f4c95d"></div><p style="font-size:.75rem;color:#8caab1">Frequência, avaliações, carga horária, eventos e certificados serão preenchidos conforme o aluno participar das atividades.</p></div>' +
-      '<div id="ucCadCvReal"></div>' +
+      '<div id="ucCadCvReal"><p class="mini">Digite o nome do aluno para ver aqui a prévia do currículo desportivo.</p></div>' +
       '<button type="button" class="btn btn-secondary btn-mini" id="ucCadBtnPreviaCart" style="margin:8px 0"><i class="fas fa-id-card"></i> Ver carteirinha e currículo completos</button>' +
       '<div id="autoCadRespBox" style="display:none"><div class="uc-msg info" style="display:block">Aluno menor de idade: informe um <b>responsável</b>.</div>' +
       campoHtml('autoCadResp', 'Nome do responsável', 'autocomplete="off"') + campoHtml('autoCadRespTel', 'WhatsApp do responsável', 'type="tel" inputmode="tel"') + '</div>';
@@ -16097,7 +16124,10 @@ function dsUsarSugestao() {
       var div = document.createElement('div');
       div.style.marginTop = '8px';
       div.innerHTML = '<button id="' + a.id + '" class="btn btn-secondary" type="button" onclick="' + a.fn + '"><i class="fas fa-th"></i> Entrar com padrão</button>';
-      campo.parentElement.insertAdjacentElement('afterend', div);
+      /* o botão fica dentro do próprio cartão de login, logo abaixo da senha */
+      var idSenha = campo.id === 'alunoLoginNome' ? 'alunoLoginSenha' : campo.id.replace('equipeLoginNome', 'equipeLoginSenha');
+      var senha = document.getElementById(idSenha);
+      (senha || campo).insertAdjacentElement('afterend', div);
     });
   }
 
@@ -17841,7 +17871,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     cfg.cards().forEach(function (c) {
       if (!c || c === nav) return;
       c.setAttribute('data-ucsec', cfg.sec(c));
-      if (!c.__ucInit) { c.__ucInit = 1; var ch = typeof chaveDoCard === 'function' ? chaveDoCard(c) : ''; var ja = typeof estadoCardsColapsados !== 'undefined' ? estadoCardsColapsados[ch] : undefined; if (ja === undefined && cfg.fechar.test(N(tituloDe(c))) && c.querySelector('.card-corpo-colapsavel') && c.classList.contains('card')) c.classList.add('fechado'); }
+      if (!c.__ucInit) { c.__ucInit = 1; } /* nenhum card é fechado automaticamente */
     });
     limparMarcas(cfg, cont);
     renderNav(cfg);
@@ -17959,9 +17989,15 @@ var UC_CERT_BANNER = TIMBRE_SRC;
   function agendar() { setTimeout(tudo, 80); }
   /* Só renderizações explícitas das áreas ou a abertura de uma aba montam a navegação.
      Atualizações de banco e mudanças internas de DOM não reabrem nem fecham subabas. */
-  ['renderAbaProfessor', 'renderAluno', 'abrirAba'].forEach(function (nome) {
+  ['renderAbaProfessor', 'renderAluno'].forEach(function (nome) {
     var base = window[nome]; if (typeof base !== 'function' || base.__ucNavGuard) return;
-    var wrap = function () { var r = base.apply(this, arguments); agendar(); return r; };
+    var wrap = function () {
+      var r = base.apply(this, arguments);
+      var navId = nome === 'renderAluno' ? 'ucNavAluno' : 'ucNavProf';
+      /* Monta a subnavegação somente na primeira necessidade; nunca a reconstrói a cada abertura. */
+      if (!el(navId)) agendar();
+      return r;
+    };
     wrap.__ucNavGuard = true; window[nome] = wrap;
   });
   setTimeout(tudo, 300);
@@ -18570,7 +18606,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
           }
         }
       });
-      if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'id'] });
+      if (document.body) obs.observe(document.body, { childList: true, subtree: true });
     } catch (e2) {}
     setInterval(checar, 2500);
   }
@@ -21633,7 +21669,7 @@ header .status,.app-status{border-radius:999px!important}
     var obs = new MutationObserver(function () {
       try { enriquecer(); } catch (e) {}
     });
-    obs.observe(card, { childList: true, subtree: true });
+    /* sem observador: o card é atualizado ao abrir a aba */
     card.__ucBatObs = obs;
     enriquecer();
   }
@@ -22889,10 +22925,11 @@ header .status,.app-status{border-radius:999px!important}
       else card.insertBefore(box, card.firstChild);
     }
     if (!pend.length) {
-      box.innerHTML = '<p class="mini">Nenhuma solicitação nova de tamanho de camisa.</p>';
+      var vazio = '<p class="mini">Nenhuma solicitação nova de tamanho de camisa.</p>';
+      if (box.__ucHtml !== vazio) { box.__ucHtml = vazio; box.innerHTML = vazio; }
       return;
     }
-    box.innerHTML =
+    var novoHtml =
       '<div style="border:1px solid rgba(255,193,7,.4);background:rgba(255,193,7,.1);border-radius:12px;padding:10px;margin:8px 0">' +
         '<b style="color:#ffe082">👕 Solicitações de camisa (' + pend.length + ')</b>' +
         '<ul class="mini" style="margin:8px 0 0 16px">' +
@@ -22905,6 +22942,7 @@ header .status,.app-status{border-radius:999px!important}
             esc(r.alunoId) + '\')">Confirmar</button></li>';
         }).join('') +
         '</ul></div>';
+    if (box.__ucHtml !== novoHtml) { box.__ucHtml = novoHtml; box.innerHTML = novoHtml; }
   }
 
   g.ucCamisaConfirmar = function (alunoId) {
@@ -24829,8 +24867,7 @@ header .status,.app-status{border-radius:999px!important}
     card.innerHTML = '<h3><i class="fas fa-code-branch"></i> Versão do app</h3>' +
       '<div id="ucVersaoLinha" class="lista-item">Versão desta cópia: <b>' + atual() + '</b></div>' +
       '<div id="ucVersaoStatus" class="mini">Verificando versão publicada…</div>' +
-      '<button class="btn btn-secondary btn-mini" type="button" onclick="ucVersaoVerificar(true)"><i class="fas fa-sync"></i> Verificar agora</button>' +
-      '<button class="btn btn-mini" type="button" onclick="location.reload(true)" style="margin-left:6px"><i class="fas fa-redo"></i> Recarregar</button>';
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + '<button class="btn btn-secondary btn-mini" type="button" onclick="ucVersaoVerificar(true)"><i class="fas fa-sync"></i> Verificar agora</button>' + '<button class="btn btn-mini" type="button" onclick="location.reload(true)"><i class="fas fa-redo"></i> Recarregar</button></div>';
     dev.insertBefore(card, dev.firstChild);
     ucVersaoVerificar(false);
   }
@@ -26036,6 +26073,7 @@ header .status,.app-status{border-radius:999px!important}
               (foto ? '<img src="' + esc(foto) + '" data-av="' + esc(av) + '" onerror="this.src=this.dataset.av" alt="Foto" style="width:62px;height:62px;border-radius:50%;border:3px solid ' + esc(bordaFoto) + ';box-shadow:0 0 0 2px #2c8cff55;object-fit:cover;flex-shrink:0;">' : '') +
               '<div style="text-align:left;min-width:0;flex:1;">' +
                 '<h3 style="margin:0;font-size:0.95rem;color:#d8edf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc((typeof g.ucNomeExibicaoCarteirinha === 'function') ? g.ucNomeExibicaoCarteirinha(p, ehProf) : (p.nomeCompleto || p.nome || "Usuário")) + '</h3>' +
+                (String(p.apelido || '').trim() ? '<span style="font-size:0.8rem;color:#f4c95d;font-weight:700;display:block;">\u201c' + esc(String(p.apelido).trim()) + '\u201d</span>' : '') +
                 '<span style="font-size:0.68rem;color:#8caab1;display:block;margin:2px 0 4px;">' + esc(tempoPessoa(p, ehProf)) + '</span>' +
                 '<div style="display:flex;align-items:center;gap:6px;"><div style="width:32px;height:7px;border-radius:4px;flex-shrink:0;background:' + fundoCorda(cols) + ';"></div><span style="font-size:0.65rem;color:#f4c95d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(cordaTxt) + '</span></div>' +
                 seloFormHtml +
@@ -26276,10 +26314,12 @@ header .status,.app-status{border-radius:999px!important}
       ctx.strokeStyle = bordaFoto; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(170, 345, 112, 0, Math.PI * 2); ctx.stroke();
 
       ctx.textAlign = "left"; ctx.fillStyle = "#d8edf0"; ctx.font = "bold 42px sans-serif"; ctx.fillText(nomeExibir, 320, 295, W - 360);
-      ctx.fillStyle = "#8caab1"; ctx.font = "28px sans-serif"; ctx.fillText(tempoPessoa(p, ehProf), 320, 345, W - 360);
+      var apelidoCart = String((p && p.apelido) || "").trim();
+      if (apelidoCart) { ctx.fillStyle = "#f4c95d"; ctx.font = "bold 32px sans-serif"; ctx.fillText("\u201c" + apelidoCart + "\u201d", 320, 338, W - 360); }
+      ctx.fillStyle = "#8caab1"; ctx.font = "28px sans-serif"; ctx.fillText(tempoPessoa(p, ehProf), 320, 375, W - 360);
       if (cols.length > 1) { var gf = ctx.createLinearGradient(320, 0, 440, 0); gf.addColorStop(0, cols[0]); gf.addColorStop(0.5, cols[0]); gf.addColorStop(0.5, cols[1]); gf.addColorStop(1, cols[1]); ctx.fillStyle = gf; } else { ctx.fillStyle = cols[0]; }
-      ctx.fillRect(320, 380, 120, 24);
-      ctx.fillStyle = "#f4c95d"; ctx.font = "bold 28px sans-serif"; ctx.fillText(cordaTxt, 460, 402, W - 500);
+      ctx.fillRect(320, 392, 120, 24);
+      ctx.fillStyle = "#f4c95d"; ctx.font = "bold 28px sans-serif"; ctx.fillText(cordaTxt, 460, 414, W - 500);
       if (!ehProf && p.emFormacao) {
         ctx.fillStyle = "#ffe599"; ctx.font = "bold 22px sans-serif";
         ctx.fillText("★ Aluno em formação — habilitado a dar aula sob supervisão", 320, 448, W - 360);
@@ -27816,53 +27856,574 @@ setTimeout(function(){removerModoCheckin();boxProf();injetarProfV3();var a=g.alu
   "nome": "Universo Capoeira — Teia de Dados e Funções",
   "versao": "1.1",
   "prioridades": [
-    {"ordem": 1, "id": "CAD", "nome": "Cadastro de alunos", "prioridade": "maxima", "tela": "ADM > Alunos", "acoes": ["criar", "editar", "arquivar", "dataNascimento", "foto", "turma", "nucleo"]},
-    {"ordem": 2, "id": "CAR", "nome": "Carteirinha digital", "prioridade": "maxima", "tela": "Cadastro > Prévia da carteirinha", "campos": ["alunoId", "qrToken", "nfcToken"], "naoArmazena": ["notas"]},
-    {"ordem": 3, "id": "CUR", "nome": "Currículo desportivo", "prioridade": "maxima", "tela": "Aluno > Currículo; perfil QR; prévia da carteirinha", "fontes": ["presencas aprovadas", "curriculoRegistros aprovados", "eventos", "certificados", "avaliacoesSemanaisAuto", "avaliacoesSemestrais"]}
+    {
+      "ordem": 0,
+      "id": "PRIV",
+      "nome": "Proteção absoluta de itens pessoais e íntimos",
+      "prioridade": "maxima_absoluta",
+      "regra": "NEGAR POR PADRÃO qualquer acesso de aplicativos, agentes, automações ou terceiros a itens pessoais ou íntimos. Não ler, consultar, coletar, copiar, alterar, atualizar, excluir, compartilhar, exportar ou processar esses itens sem autorização explícita, específica e direta do titular para a ação solicitada. Nenhuma autorização pode ser presumida.",
+      "acoesBloqueadasPorPadrao": [
+        "ler",
+        "consultar",
+        "coletar",
+        "copiar",
+        "alterar",
+        "atualizar",
+        "excluir",
+        "compartilhar",
+        "exportar",
+        "processar"
+      ],
+      "titularDaDecisao": "somente o titular dos itens",
+      "precedencia": "sobre todas as demais regras, perfis, funções e automações"
+    },
+    {
+      "ordem": 1,
+      "id": "CAD",
+      "nome": "Cadastro de alunos",
+      "prioridade": "maxima",
+      "tela": "ADM > Alunos",
+      "acoes": [
+        "criar",
+        "editar",
+        "arquivar",
+        "dataNascimento",
+        "foto",
+        "turma",
+        "nucleo"
+      ]
+    },
+    {
+      "ordem": 2,
+      "id": "CAR",
+      "nome": "Carteirinha digital",
+      "prioridade": "maxima",
+      "tela": "Cadastro > Prévia da carteirinha",
+      "campos": [
+        "alunoId",
+        "qrToken",
+        "nfcToken"
+      ],
+      "naoArmazena": [
+        "notas"
+      ]
+    },
+    {
+      "ordem": 3,
+      "id": "CUR",
+      "nome": "Currículo desportivo",
+      "prioridade": "maxima",
+      "tela": "Aluno > Currículo; perfil QR; prévia da carteirinha",
+      "fontes": [
+        "presencas aprovadas",
+        "curriculoRegistros aprovados",
+        "eventos",
+        "certificados",
+        "avaliacoesSemanaisAuto",
+        "avaliacoesSemestrais"
+      ]
+    }
   ],
   "nos": {
-    "UC": {"tipo": "aplicativo", "arquivo": "Index.html"},
-    "CAD": {"colecao": "alunos", "campos": ["nome", "apelido", "cpf", "foto", "turma", "nucleo", "dataNascimento"]},
-    "CAR": {"colecao": "alunos (campos de identidade; sem tabela de notas)", "campos": ["alunoId", "qrToken", "nfcToken", "codigoCheckin"]},
-    "CUR": {"colecoes": ["curriculoRegistros", "curriculoSemanal"], "fontes": ["presencas aprovadas", "eventos", "certificados", "avaliacoesSemanaisAuto", "avaliacoesSemestrais"], "visivelEm": ["subaba Currículo do aluno", "perfil QR", "prévia da carteirinha no cadastro"]},
-    "CHECK": {"colecao": "presencas", "campos": ["alunoId", "aulaDoDia", "data", "hora", "tipo", "status", "distanciaGps"]},
-    "SEM": {"colecao": "avaliacoesSemanaisAuto", "campos": ["alunoId", "semana", "frequencia", "notaRotina", "notaTecnica", "notaInstrumento"]},
-    "AVAL": {"colecao": "avaliacoesSemestrais", "campos": ["alunoId", "mediaSemanais", "notaProvaPratica", "decisaoFinal"]},
-    "ALERTA": {"colecao": "alertasDesempenho", "regra": "nota <= 85", "bloqueiaApp": false, "gatilhoServidorNecessario": true},
-    "BOLETIM": {"tipo": "view", "fontes": ["AVAL", "CAR"], "colecaoPropria": false},
-    "FORM": {"colecoes": ["formacaoInfantil", "checkinsFormacao", "relatoriosFormacao"], "campos": ["horasAdulto", "horasCrianca", "horasAlongamento", "relatoriosAprovados", "status"]},
-    "PROF": {"tipo": "role", "edita": ["CAD", "CHECK", "SEM"]},
-    "NUVEM": {"provedor": "Firebase/Supabase", "politicas": "requer regras no servidor"},
-    "ACESSO": {"colecao": "usuarios", "roles": ["aluno", "prof", "adm", "dev", "coord"]},
-    "COORD": {"permissoes": ["aprovar FORM", "fechar AVAL"]}
+    "UC": {
+      "tipo": "aplicativo",
+      "arquivo": "Index.html"
+    },
+    "CAD": {
+      "colecao": "alunos",
+      "campos": [
+        "nome",
+        "apelido",
+        "cpf",
+        "foto",
+        "turma",
+        "nucleo",
+        "dataNascimento"
+      ]
+    },
+    "CAR": {
+      "colecao": "alunos (campos de identidade; sem tabela de notas)",
+      "campos": [
+        "alunoId",
+        "qrToken",
+        "nfcToken",
+        "codigoCheckin"
+      ]
+    },
+    "CUR": {
+      "colecoes": [
+        "curriculoRegistros",
+        "curriculoSemanal"
+      ],
+      "fontes": [
+        "presencas aprovadas",
+        "eventos",
+        "certificados",
+        "avaliacoesSemanaisAuto",
+        "avaliacoesSemestrais"
+      ],
+      "visivelEm": [
+        "subaba Currículo do aluno",
+        "perfil QR",
+        "prévia da carteirinha no cadastro"
+      ]
+    },
+    "CHECK": {
+      "colecao": "presencas",
+      "campos": [
+        "alunoId",
+        "aulaDoDia",
+        "data",
+        "hora",
+        "tipo",
+        "status",
+        "distanciaGps"
+      ]
+    },
+    "SEM": {
+      "colecao": "avaliacoesSemanaisAuto",
+      "campos": [
+        "alunoId",
+        "semana",
+        "frequencia",
+        "notaRotina",
+        "notaTecnica",
+        "notaInstrumento"
+      ]
+    },
+    "AVAL": {
+      "colecao": "avaliacoesSemestrais",
+      "campos": [
+        "alunoId",
+        "mediaSemanais",
+        "notaProvaPratica",
+        "decisaoFinal"
+      ]
+    },
+    "ALERTA": {
+      "colecao": "alertasDesempenho",
+      "regra": "nota <= 85",
+      "bloqueiaApp": false,
+      "gatilhoServidorNecessario": true
+    },
+    "BOLETIM": {
+      "tipo": "view",
+      "fontes": [
+        "AVAL",
+        "CAR"
+      ],
+      "colecaoPropria": false
+    },
+    "FORM": {
+      "colecoes": [
+        "formacaoInfantil",
+        "checkinsFormacao",
+        "relatoriosFormacao"
+      ],
+      "campos": [
+        "horasAdulto",
+        "horasCrianca",
+        "horasAlongamento",
+        "relatoriosAprovados",
+        "status"
+      ]
+    },
+    "PROF": {
+      "tipo": "role",
+      "edita": [
+        "CAD",
+        "CHECK",
+        "SEM"
+      ]
+    },
+    "NUVEM": {
+      "provedor": "Firebase/Supabase",
+      "politicas": "requer regras no servidor"
+    },
+    "ACESSO": {
+      "colecao": "usuarios",
+      "roles": [
+        "aluno",
+        "prof",
+        "adm",
+        "dev",
+        "coord"
+      ]
+    },
+    "COORD": {
+      "permissoes": [
+        "aprovar FORM",
+        "fechar AVAL"
+      ]
+    },
+    "PRIV": {
+      "tipo": "politica_critica_de_privacidade",
+      "prioridade": "maxima_absoluta",
+      "regra": "Acesso negado por padrão a itens pessoais e íntimos",
+      "protegidoContra": [
+        "aplicativos",
+        "agentes de IA",
+        "scripts",
+        "automações",
+        "terceiros"
+      ],
+      "operacoesBloqueadasPorPadrao": [
+        "ler",
+        "consultar",
+        "coletar",
+        "copiar",
+        "alterar",
+        "atualizar",
+        "excluir",
+        "compartilhar",
+        "exportar",
+        "processar"
+      ],
+      "autorizacao": "explícita, específica e direta do titular; nunca presumida"
+    }
   },
   "conexoes": [
-    {"de": "CAD", "para": "CAR", "tipo": "bidirecional", "descricao": "Foto e dados atualizam a carteirinha; carteirinha referencia o ID único"},
-    {"de": "CAR", "para": "CHECK", "tipo": "bidirecional", "descricao": "QR/NFC identifica o aluno e registra presença vinculada à aula do dia"},
-    {"de": "CHECK", "para": "SEM", "tipo": "bidirecional", "regra": "Somente presenças aprovadas contam; frequência calculada pelo sistema"},
-    {"de": "SEM", "para": "AVAL", "tipo": "bidirecional", "regra": "Média semanal x 0.4 + prova prática x 0.6; bloquear fechamento se houver semana sem nota"},
-    {"de": "AVAL", "para": "ALERTA", "tipo": "evento", "regra": "nota <= 85 gera alerta persistente; não bloqueia o app"},
-    {"de": "ALERTA", "para": "PROF", "tipo": "notificacao"},
-    {"de": "CHECK", "para": "FORM", "tipo": "bidirecional", "regra": "Aulas de adulto/criança/alongamento somam horas somente após aprovação"},
-    {"de": "FORM", "para": "PROF", "tipo": "revisao"},
-    {"de": "FORM", "para": "COORD", "tipo": "aprovacaoFinal"},
-    {"de": "AVAL", "para": "BOLETIM", "tipo": "leitura"},
-    {"de": "CAR", "para": "BOLETIM", "tipo": "leitura"},
-    {"de": "CUR", "para": "CAR", "tipo": "exibicao", "descricao": "Currículo completo aparece no perfil QR e na prévia do cadastro"}
+    {
+      "de": "PRIV",
+      "para": "UC",
+      "tipo": "regra_global_prioridade_absoluta",
+      "descricao": "A política de privacidade prevalece sobre todas as funções e integrações do aplicativo."
+    },
+    {
+      "de": "CAD",
+      "para": "CAR",
+      "tipo": "bidirecional",
+      "descricao": "Foto e dados atualizam a carteirinha; carteirinha referencia o ID único"
+    },
+    {
+      "de": "CAR",
+      "para": "CHECK",
+      "tipo": "bidirecional",
+      "descricao": "QR/NFC identifica o aluno e registra presença vinculada à aula do dia"
+    },
+    {
+      "de": "CHECK",
+      "para": "SEM",
+      "tipo": "bidirecional",
+      "regra": "Somente presenças aprovadas contam; frequência calculada pelo sistema"
+    },
+    {
+      "de": "SEM",
+      "para": "AVAL",
+      "tipo": "bidirecional",
+      "regra": "Média semanal x 0.4 + prova prática x 0.6; bloquear fechamento se houver semana sem nota"
+    },
+    {
+      "de": "AVAL",
+      "para": "ALERTA",
+      "tipo": "evento",
+      "regra": "nota <= 85 gera alerta persistente; não bloqueia o app"
+    },
+    {
+      "de": "ALERTA",
+      "para": "PROF",
+      "tipo": "notificacao"
+    },
+    {
+      "de": "CHECK",
+      "para": "FORM",
+      "tipo": "bidirecional",
+      "regra": "Aulas de adulto/criança/alongamento somam horas somente após aprovação"
+    },
+    {
+      "de": "FORM",
+      "para": "PROF",
+      "tipo": "revisao"
+    },
+    {
+      "de": "FORM",
+      "para": "COORD",
+      "tipo": "aprovacaoFinal"
+    },
+    {
+      "de": "AVAL",
+      "para": "BOLETIM",
+      "tipo": "leitura"
+    },
+    {
+      "de": "CAR",
+      "para": "BOLETIM",
+      "tipo": "leitura"
+    },
+    {
+      "de": "CUR",
+      "para": "CAR",
+      "tipo": "exibicao",
+      "descricao": "Currículo completo aparece no perfil QR e na prévia do cadastro"
+    }
   ],
   "permissoes": {
-    "aluno": {"le": ["proprio CAD", "propria CAR", "proprio CHECK", "propria SEM", "proprio BOLETIM", "proprio CUR"], "escreve": ["proprio CHECK", "dados permitidos do proprio CAD", "submissao de CUR pendente"]},
-    "prof": {"le": ["CAD da turma", "CHECK da turma", "SEM da turma", "ALERTA da turma", "CUR da turma"], "escreve": ["aprovar CHECK", "editar SEM", "avaliar FORM", "revisar CUR"]},
-    "adm": {"le": ["todos"], "escreve": ["CAD", "fechamento AVAL", "backup NUVEM", "assinatura digital", "certificados"]},
-    "dev": {"le": ["logs", "dados tecnicos"], "escreve": ["configuracoes tecnicas", "sem notas"]},
-    "coord": {"le": ["FORM", "AVAL", "CAD", "CHECK"], "escreve": ["aprovar FORM", "fechar AVAL"]}
+    "aluno": {
+      "le": [
+        "proprio CAD",
+        "propria CAR",
+        "proprio CHECK",
+        "propria SEM",
+        "proprio BOLETIM",
+        "proprio CUR"
+      ],
+      "escreve": [
+        "proprio CHECK",
+        "dados permitidos do proprio CAD",
+        "submissao de CUR pendente"
+      ]
+    },
+    "prof": {
+      "le": [
+        "CAD da turma",
+        "CHECK da turma",
+        "SEM da turma",
+        "ALERTA da turma",
+        "CUR da turma"
+      ],
+      "escreve": [
+        "aprovar CHECK",
+        "editar SEM",
+        "avaliar FORM",
+        "revisar CUR"
+      ]
+    },
+    "adm": {
+      "le": [
+        "todos"
+      ],
+      "escreve": [
+        "CAD",
+        "fechamento AVAL",
+        "backup NUVEM",
+        "assinatura digital",
+        "certificados"
+      ]
+    },
+    "dev": {
+      "le": [
+        "logs",
+        "dados tecnicos"
+      ],
+      "escreve": [
+        "configuracoes tecnicas",
+        "sem notas"
+      ]
+    },
+    "coord": {
+      "le": [
+        "FORM",
+        "AVAL",
+        "CAD",
+        "CHECK"
+      ],
+      "escreve": [
+        "aprovar FORM",
+        "fechar AVAL"
+      ]
+    }
   },
-  "navegacao": {"regra": "abas e subabas mudam somente por selecao explicita do usuario; atualizacoes de dados nao abrem, fecham nem trocam selecao", "subabas": {"aluno": ["curriculo", "resumo", "treino", "evolucao", "formacao", "conversa", "professor", "conta"], "professor": ["hoje", "alunos", "avaliacoes", "aulas", "formacao", "avisos", "sistema"]}},
-  "limitesBackend": ["Trigger de ALERTA exige Cloud Function/trigger configurado no Firebase/Supabase", "Rotina semanal garantida com app fechado exige agendador no servidor", "Regras de acesso devem ser aplicadas também nas regras do banco, não apenas na interface"]
+  "navegacao": {
+    "regra": "abas e subabas mudam somente por selecao explicita do usuario; atualizacoes de dados nao abrem, fecham nem trocam selecao",
+    "subabas": {
+      "aluno": [
+        "curriculo",
+        "resumo",
+        "treino",
+        "evolucao",
+        "formacao",
+        "conversa",
+        "professor",
+        "conta"
+      ],
+      "professor": [
+        "hoje",
+        "alunos",
+        "avaliacoes",
+        "aulas",
+        "formacao",
+        "avisos",
+        "sistema"
+      ]
+    }
+  },
+  "limitesBackend": [
+    "Trigger de ALERTA exige Cloud Function/trigger configurado no Firebase/Supabase",
+    "Rotina semanal garantida com app fechado exige agendador no servidor",
+    "Regras de acesso devem ser aplicadas também nas regras do banco, não apenas na interface"
+  ],
+  "politicasPrivacidadePrioridadeMaxima": {
+    "id": "PRIV",
+    "modo": "NEGAR_POR_PADRAO",
+    "escopo": "todos os itens pessoais e íntimos do titular",
+    "agentesAbrangidos": [
+      "aplicativos",
+      "agentes de IA",
+      "scripts",
+      "automações",
+      "serviços conectados",
+      "terceiros"
+    ],
+    "operacoesBloqueadasPorPadrao": [
+      "ler",
+      "consultar",
+      "coletar",
+      "copiar",
+      "alterar",
+      "atualizar",
+      "excluir",
+      "compartilhar",
+      "exportar",
+      "processar"
+    ],
+    "consentimento": {
+      "deveSer": "explícito, específico, direto e anterior à ação",
+      "presumirConsentimento": false,
+      "consentimentoGenericoAutorizaTudo": false
+    },
+    "precedencia": "MAXIMA_ABSOLUTA",
+    "limiteDeAtuacao": "Cada aplicativo, assistente, agente, script ou automação deve atuar somente na função expressamente autorizada. É proibido acessar ou interferir em qualquer área, dado ou item fora desse escopo.",
+    "itensPessoaisEIntimos": {
+      "protecao": "RESERVADOS AO TITULAR",
+      "acessoPorAplicativosEAssistentes": "NEGADO_POR_PADRAO",
+      "modificacaoOuExclusao": "PROIBIDA_SEM_AUTORIZACAO_ESPECIFICA",
+      "autorizacaoNecessaria": "O titular deve autorizar diretamente, antes da ação, cada finalidade e operação específica. Autorização para uma função não autoriza outras.",
+      "naoInterferencia": true
+    },
+    "regraDeConflito": "Em caso de conflito com qualquer perfil, função, integração, automação ou outra política, prevalece PRIV. Na dúvida, bloquear a ação.",
+    "decisaoPadrao": "NEGAR"
+  }
 }
 </script>
 <script id="ucTeiaExpose">
 (function(){try{var n=document.getElementById('ucTeiaMapa');if(n)window.UC_TEIA_MAPA=JSON.parse(n.textContent||'{}')}catch(e){console.error('Teia do app inválida',e)}})();
+</script>
+<script id="ucTeiaListaUI">
+/* Lista visual da TEIA: somente leitura. Não altera dados, permissões ou navegação. */
+(function (w, d) {
+  'use strict';
+  if (w.__UC_TEIA_LISTA_UI__) return;
+  w.__UC_TEIA_LISTA_UI__ = true;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function mapa() {
+    return w.UC_TEIA_MAPA || null;
+  }
+
+  function colecoesDeclaradas() {
+    try { return Array.isArray(w.COLECOES) ? w.COLECOES : []; }
+    catch (e) { return []; }
+  }
+
+  function montar() {
+    var alvo = d.getElementById('conteudoDev') || d.getElementById('tab6');
+    var m = mapa();
+    if (!alvo || !m || !m.nos || !m.conexoes) return false;
+    if (d.getElementById('ucTeiaListaCard')) return true;
+
+    var nos = Object.keys(m.nos);
+    var conexoes = m.conexoes;
+    var colecoes = colecoesDeclaradas();
+
+    var conexoesValidas = conexoes.filter(function (c) {
+      return !!m.nos[c.de] && !!m.nos[c.para];
+    }).length;
+
+    var htmlNos = nos.map(function (id) {
+      var n = m.nos[id] || {};
+      var cs = n.colecao ? [n.colecao] : (n.colecoes || []);
+      var refs = cs.length
+        ? '<div class="mini">Coleção(ões): ' + cs.map(esc).join(', ') + '</div>'
+        : '';
+      var campos = n.campos && n.campos.length
+        ? '<div class="mini">Dados: ' + n.campos.map(esc).join(' · ') + '</div>'
+        : '';
+      var fontes = n.fontes && n.fontes.length
+        ? '<div class="mini">Fontes: ' + n.fontes.map(esc).join(' · ') + '</div>'
+        : '';
+      var tipo = n.tipo ? '<span class="badge-count">' + esc(n.tipo) + '</span>' : '';
+      var colecoesFaltantes = cs.filter(function (c) {
+        var nome = String(c).split(' ')[0];
+        return nome && colecoes.indexOf(nome) < 0 &&
+          nome !== 'alunos' && nome !== 'presencas';
+      });
+      var aviso = colecoesFaltantes.length
+        ? '<div class="mini" style="color:#b7791f">Conferir cadastro da coleção: ' +
+          colecoesFaltantes.map(esc).join(', ') + '</div>'
+        : '';
+      return '<details style="padding:8px 0;border-bottom:1px solid var(--card-border)">' +
+        '<summary style="cursor:pointer"><b>' + esc(id) + ' — ' +
+        esc(n.nome || n.colecao || n.tipo || id) + '</b> ' + tipo + '</summary>' +
+        '<div style="padding:7px 4px 2px">' + refs + campos + fontes + aviso + '</div></details>';
+    }).join('');
+
+    var htmlConexoes = conexoes.map(function (c, i) {
+      var origem = m.nos[c.de] || {};
+      var destino = m.nos[c.para] || {};
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--card-border)">' +
+        '<b>' + (i + 1) + '. ' + esc(c.de) + ' → ' + esc(c.para) + '</b>' +
+        '<div class="mini">' + esc(origem.nome || c.de) + ' → ' +
+        esc(destino.nome || c.para) + ' · ' + esc(c.tipo || 'conexão') + '</div>' +
+        (c.descricao ? '<div class="mini">' + esc(c.descricao) + '</div>' : '') +
+        (c.regra ? '<div class="mini">Regra: ' + esc(c.regra) + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    var card = d.createElement('section');
+    card.id = 'ucTeiaListaCard';
+    card.className = 'card';
+    card.style.border = '1px solid var(--gold)';
+    card.innerHTML =
+      '<h3><i class="fas fa-project-diagram"></i> Lista da TEIA — Universo Capoeira</h3>' +
+      '<p class="mini">Mapa de consulta do aplicativo. Esta tela lista os nós e as conexões cadastradas no HTML; não modifica registros.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' +
+        '<span class="badge-count">Nós: ' + nos.length + '</span>' +
+        '<span class="badge-count">Conexões: ' + conexoes.length + '</span>' +
+        '<span class="badge-count">Conexões com origem e destino válidos: ' + conexoesValidas + '/' + conexoes.length + '</span>' +
+      '</div>' +
+      '<details open><summary style="cursor:pointer;font-weight:700">1. Componentes da TEIA (' + nos.length + ')</summary>' +
+        '<div style="padding:6px 2px">' + htmlNos + '</div></details>' +
+      '<details><summary style="cursor:pointer;font-weight:700">2. Ligações entre os componentes (' + conexoes.length + ')</summary>' +
+        '<div style="padding:6px 2px">' + htmlConexoes + '</div></details>' +
+      '<details><summary style="cursor:pointer;font-weight:700">3. Permissões por perfil</summary>' +
+        '<div style="padding:6px 2px">' +
+        Object.keys(m.permissoes || {}).map(function (perfil) {
+          var p = m.permissoes[perfil] || {};
+          return '<div style="padding:7px 0;border-bottom:1px solid var(--card-border)"><b>' +
+            esc(perfil.toUpperCase()) + '</b>' +
+            '<div class="mini">Lê: ' + (p.le || []).map(esc).join(' · ') + '</div>' +
+            '<div class="mini">Escreve: ' + (p.escreve || []).map(esc).join(' · ') + '</div></div>';
+        }).join('') + '</div></details>' +
+      '<details><summary style="cursor:pointer;font-weight:700">4. Limites que dependem do servidor</summary>' +
+        '<ul class="mini">' + (m.limitesBackend || []).map(function (x) {
+          return '<li>' + esc(x) + '</li>';
+        }).join('') + '</ul></details>' +
+      '<p class="mini" style="margin-top:10px">A contagem confirma apenas a estrutura do mapa. O funcionamento real do Firebase, GPS, QR/NFC, permissões e rotinas precisa de teste no ambiente conectado.</p>' +
+      '<button class="btn btn-gold" type="button" id="ucTeiaVerRelatorios">' +
+        '<i class="fas fa-clipboard-list"></i> Abrir relatórios obrigatórios da TEIA</button>';
+
+    alvo.appendChild(card);
+    var btn = d.getElementById('ucTeiaVerRelatorios');
+    if (btn) btn.addEventListener('click', function () {
+      if (typeof w.ucRelatoriosAbrir === 'function') w.ucRelatoriosAbrir(300);
+      else if (typeof w.mostrarToast === 'function') w.mostrarToast('Relatórios ainda não estão disponíveis.', 'erro');
+    });
+    return true;
+  }
+
+  if (!montar()) {
+    var tentativas = 0;
+    var timer = setInterval(function () {
+      tentativas++;
+      if (montar() || tentativas >= 30) clearInterval(timer);
+    }, 500);
+  }
+})(window, document);
 </script>
 
 
@@ -27881,104 +28442,45 @@ setTimeout(function(){removerModoCheckin();boxProf();injetarProfV3();var a=g.alu
 .uc-docs-grupo { border-style: dashed; }
 .uc-docs-grupo > .card-corpo-colapsavel > .card { margin-top: 8px; }
 #assistenteFab, #dicaAssistentePrimeiroAcesso, .dica-assistente-bolha { display: none !important; }
+/* RETRÁTEIS: o conteúdo só aparece com a marca "uc-aberto", que só o toque do usuário coloca */
+.card > h3.titulo-colapsavel ~ .card-corpo-colapsavel { display: none !important; }
+.card.uc-aberto > h3.titulo-colapsavel ~ .card-corpo-colapsavel { display: block !important; }
+/* Telas de cadastro e login do aluno NUNCA ficam recolhidas: o formulário inteiro precisa estar visível */
+#cardAlunoPrimeiroCadastro .card-corpo-colapsavel, #cardAlunoLogin .card-corpo-colapsavel, #cardAlunoPainel .card-corpo-colapsavel { display: block !important; }
+#cardAlunoPrimeiroCadastro h3.titulo-colapsavel, #cardAlunoLogin h3.titulo-colapsavel { cursor: default; }
+/* Currículo e carteirinha do aluno: sempre visíveis, nunca recolhidos */
+#cardCurriculoAluno .card-corpo-colapsavel, #cardCurriculoAluno > .card-corpo { display: block !important; }
+#cardCurriculoAluno h3.titulo-colapsavel { cursor: default; }
+#cardCurriculoAluno .seta-colapsavel { display: none !important; }
+#cardAlunoPrimeiroCadastro .seta-colapsavel { display: none !important; }
 </style>
 <script>
-/* Organiza os painéis: prioridades primeiro, documentos num grupo só, tudo fechado até tocar */
+/* Retráteis manuais: nenhuma reorganização, ocultação ou abertura automática.
+   O conteúdo só alterna quando o próprio usuário toca no título. */
 (function () {
-  var DOC_RE = /(document|declara|certific|carteirinha|assinatura|curr[ií]culo|contrato|termo|recibo|matr[ií]cula)/i;
-  var CHK_RE = /check-?in|presen|chamada|hoje|carteirinha/i;
-  var CAD_RE = /cadastr|alunos?\b|avalia/i;
-  var tocados = new WeakSet();
-  var reordenando = false, timer = null, mo = null;
+  'use strict';
+  if (window.__UC_RETRATEIS_MANUAIS__) return;
+  window.__UC_RETRATEIS_MANUAIS__ = true;
 
-  function kidsCards(el) {
-    var r = [], fs = el.children;
-    for (var i = 0; i < fs.length; i++) if (fs[i].classList && fs[i].classList.contains('card') && fs[i].id !== undefined) r.push(fs[i]);
-    return r;
-  }
-  function tituloDe(card) {
-    var h = null, fs = card.children;
-    for (var i = 0; i < fs.length; i++) if (fs[i].tagName === 'H3') { h = fs[i]; break; }
-    return h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
-  }
-  function prioridade(card) {
-    var t = tituloDe(card);
-    if (CHK_RE.test(t)) return 0;
-    if (CAD_RE.test(t)) return 1;
-    return 3;
-  }
-  function criarGrupo(tab) {
-    var g = document.createElement('div');
-    g.className = 'card uc-docs-grupo fechado';
-    g.id = 'ucDocs-' + (tab.id || 'aba');
-    g.innerHTML = '<h3 class="titulo-colapsavel"><i class="fas fa-folder-open"></i> Documentos e certificados <i class="fas fa-chevron-down seta-colapsavel"></i></h3><div class="card-corpo-colapsavel"></div>';
-    g.children[0].addEventListener('click', function () { g.classList.toggle('fechado'); });
-    tab.appendChild(g);
-    return g;
-  }
-  function organizarTab(tab) {
-    var grupo = document.getElementById('ucDocs-' + (tab.id || 'aba'));
-    var cards = kidsCards(tab).filter(function (c) { return c !== grupo; });
-    var docs = [], outros = [];
-    cards.forEach(function (c) {
-      var t = tituloDe(c);
-      if (DOC_RE.test(t) && !CHK_RE.test(t)) docs.push(c); else outros.push(c);
-    });
-    if (docs.length && !grupo) grupo = criarGrupo(tab);
-    if (grupo) {
-      var corpo = grupo.children[1];
-      docs.forEach(function (c) { if (c.parentNode !== corpo) corpo.appendChild(c); });
-    }
-    outros.forEach(function (c, i) { c.__ord = i; });
-    outros.sort(function (a, b) { return (prioridade(a) - prioridade(b)) || (a.__ord - b.__ord); });
-    var desejado = outros.slice();
-    if (grupo) desejado.push(grupo);
-    var atuais = kidsCards(tab);
-    for (var i = 0; i < desejado.length; i++) {
-      atuais = kidsCards(tab);
-      if (atuais[i] !== desejado[i] && desejado[i].parentNode === tab) tab.insertBefore(desejado[i], atuais[i] || null);
-    }
-    // tudo fechado por padrão; só muda se o usuário tocou
-    kidsCards(tab).concat(docs).forEach(function (c) {
-      var h = null, fs = c.children;
-      for (var j = 0; j < fs.length; j++) if (fs[j].tagName === 'H3') { h = fs[j]; break; }
-      if (h && !tocados.has(c)) c.classList.add('fechado');
-    });
-  }
-  function organizarTudo() {
-    if (reordenando) return;
-    reordenando = true;
-    try {
-      if (mo) mo.disconnect();
-      document.querySelectorAll('.tab-content').forEach(organizarTab);
-    } catch (e) { /* mantém o app funcionando */ }
-    finally {
-      if (mo) mo.observe(document.body, { childList: true, subtree: true });
-      reordenando = false;
-    }
-  }
-  function agendar() {
-    clearTimeout(timer);
-    timer = setTimeout(organizarTudo, 150);
-  }
-  // marca o card como "tocado" para não ser fechado de novo automaticamente
   document.addEventListener('click', function (e) {
-    var h = e.target && e.target.closest ? e.target.closest('h3.titulo-colapsavel') : null;
-    if (!h) return;
-    var card = h.parentNode;
-    if (card) tocados.add(card);
-  }, true);
+    var titulo = e.target && e.target.closest
+      ? e.target.closest('h3.titulo-colapsavel')
+      : null;
+    if (!titulo) return;
 
-  function iniciar() {
-    mo = new MutationObserver(function () { if (!reordenando) agendar(); });
-    mo.observe(document.body, { childList: true, subtree: true });
-    agendar();
-    setTimeout(agendar, 1200);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
-  window.ucOrganizarRetrateis = agendar;
-})();
+    var card = titulo.closest('.card');
+    if (!card) return;
+
+    // Um único controlador: alterna estado visual sem timer nem persistência automática.
+    var aberto = !card.classList.contains('uc-aberto');
+    card.classList.toggle('uc-aberto', aberto);
+    card.classList.toggle('fechado', !aberto);
+    titulo.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+  }, false);
+
+  // Não existe rotina de organização automática nem chamada periódica.
+  window.ucOrganizarRetrateis = function () { return false; };
+})(); 
 </script>
 <style id="ucDandaraCerebroCSS">
 #ucDandaraAdm .uc-dz-item{border:1px solid #2a4a55;border-radius:10px;padding:8px 10px;margin:6px 0;background:#081b25}
@@ -28224,7 +28726,8 @@ setTimeout(function(){removerModoCheckin();boxProf();injetarProfV3();var a=g.alu
   function iniciar() {
     if (vigiando) return; vigiando = true;
     var t = setInterval(function () { try { ciclo(); } catch (e) { console.warn('[Dandara]', e); } }, 60000);
-    var tentativa = setInterval(function () { if (baseReady()) { clearInterval(tentativa); ciclo(); } }, 1500);
+    var tentativas = 0;
+    var tentativa = setInterval(function () { tentativas++; if (baseReady() || tentativas > 20) { clearInterval(tentativa); if (baseReady()) ciclo(); } }, 1500);
     window.ucDandaraTimers = [t, tentativa];
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
@@ -28325,8 +28828,734 @@ setTimeout(function(){removerModoCheckin();boxProf();injetarProfV3();var a=g.alu
     b.style.marginTop = '8px'; b.innerHTML = '<i class="fas fa-stethoscope"></i> Testar com os dados reais';
     b.onclick = rodar; box.appendChild(b);
   }
-  setInterval(botao, 2000);
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.tabs button, .tabs-equipe button')) setTimeout(botao, 300);
+  }, true);
+  setTimeout(botao, 1200);
 })();
+</script>
+<style id="ucDocsBotaoCSS">
+#ucBtnDocumentos { font-size: .72rem; padding: 4px 10px; margin: 4px 0 2px; border-radius: 12px; border: 1px solid var(--card-border, #28505a); background: transparent; color: var(--text-sub, #8caab1); cursor: pointer; }
+#ucDocsOverlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 100000; display: flex; align-items: flex-start; justify-content: center; padding: 14px; box-sizing: border-box; overflow: auto; }
+#ucDocsBox { background: #0d2b38; color: #e8f1f5; border: 2px solid #f4c95d; border-radius: 14px; max-width: 560px; width: 100%; padding: 12px; box-sizing: border-box; }
+</style>
+<script>
+/* Botão único "Documentos": abre todos os documentos de uma vez, só quando solicitado */
+(function () {
+  function armazem() { return document.getElementById('ucDocsArmazem'); }
+  function quantidade() { var a = armazem(); return a ? a.children.length : 0; }
+  function fechar() {
+    var ov = document.getElementById('ucDocsOverlay');
+    if (!ov) return;
+    var corpo = document.getElementById('ucDocsCorpo'), a = armazem();
+    if (corpo && a) while (corpo.firstChild) a.appendChild(corpo.firstChild);
+    ov.remove();
+  }
+  function abrir() {
+    var a = armazem(); if (!a || !a.children.length) return;
+    fechar();
+    var ov = document.createElement('div'); ov.id = 'ucDocsOverlay';
+    ov.innerHTML = '<div id="ucDocsBox"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#f4c95d">Documentos</b><button type="button" id="ucDocsFechar" class="btn btn-secondary btn-mini">Fechar</button></div><div id="ucDocsCorpo"></div></div>';
+    document.body.appendChild(ov);
+    var corpo = document.getElementById('ucDocsCorpo');
+    while (a.firstChild) corpo.appendChild(a.firstChild);
+    document.getElementById('ucDocsFechar').onclick = fechar;
+  }
+  function botao() {
+    var cont = document.getElementById('tabsContainer'), ref = document.getElementById('btnRecolherAbas');
+    if (!cont || !ref) return;
+    var b = document.getElementById('ucBtnDocumentos');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'ucBtnDocumentos'; b.type = 'button';
+      b.innerHTML = '<i class="fas fa-folder-open"></i> Documentos';
+      b.onclick = abrir;
+      ref.insertAdjacentElement('afterend', b);
+    }
+    b.style.display = quantidade() ? '' : 'none';
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.tabs button, .tabs-equipe button')) setTimeout(botao, 300);
+  }, true);
+  setTimeout(botao, 1200);
+})();
+</script>
+
+<script id="ucNavegacaoEstavelFinal">
+/* Navegação única: clique do usuário -> uma troca de aba -> uma renderização.
+   Não há redirecionamento, repetição, timer ou reabertura automática. */
+(function (w, d) {
+  'use strict';
+  if (w.__UC_NAV_ESTAVEL_FINAL__) return;
+  w.__UC_NAV_ESTAVEL_FINAL__ = true;
+
+  var ids = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'];
+  var nomes = {
+    tab1: '<i class="fas fa-home"></i>Início',
+    tab2: '<i class="fas fa-map-marker-alt"></i>Check-in',
+    tab3: '<i class="fas fa-user-graduate"></i>Aluno',
+    tab4: '<i class="fas fa-chalkboard-teacher"></i>Professor',
+    tab5: '<i class="fas fa-sliders-h"></i>ADM',
+    tab6: '<i class="fas fa-code"></i>Dev'
+  };
+
+  w.abrirAba = function (id, botao) {
+    if (ids.indexOf(id) < 0) return false;
+
+    var alvo = d.getElementById(id);
+    if (!alvo) return false;
+
+    // Esconde todas as áreas principais e mostra somente a escolhida.
+    d.querySelectorAll('.tab-content').forEach(function (aba) {
+      aba.classList.toggle('active', aba.id === id);
+    });
+
+    w.abaAtual = id;
+
+    // Atualiza somente o estado dos botões; não reconstrói nem move a navegação.
+    d.querySelectorAll('#protectedSystemTabs button, #tabsEquipe button, .tabs button').forEach(function (b) {
+      b.classList.remove('active');
+      if (b.getAttribute('aria-controls') === id ||
+          (b.getAttribute('onclick') || '').indexOf("'" + id + "'") >= 0) {
+        b.classList.add('active');
+      }
+    });
+    if (botao) botao.classList.add('active');
+
+    var rotulo = d.getElementById('rotuloAbaAtual');
+    if (rotulo) rotulo.innerHTML = nomes[id];
+
+    // Fecha apenas o menu de equipe quando o usuário escolhe uma aba pública.
+    if (id === 'tab1' || id === 'tab2' || id === 'tab3') {
+      var menu = d.getElementById('tabsEquipe');
+      var menuBtn = d.getElementById('btnToggleEquipe');
+      if (menu) {
+        menu.style.display = 'none';
+        menu.classList.remove('aberta');
+        menu.setAttribute('aria-hidden', 'true');
+      }
+      if (menuBtn) menuBtn.classList.remove('active');
+    }
+
+    // Renderiza uma vez, sem chamar wrappers antigos de abrirAba.
+    try {
+      if (typeof w.renderizarAba === 'function') w.renderizarAba(id);
+    } catch (err) {
+      console.error('[Navegação] Falha ao abrir ' + id, err);
+      try {
+        if (typeof w.mostrarToast === 'function') {
+          w.mostrarToast('Não foi possível abrir esta aba. Tente novamente.', 'erro');
+        }
+      } catch (_) {}
+    }
+
+    // Sincroniza o menu lateral, se estiver presente.
+    try {
+      d.querySelectorAll('[data-uc]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-uc') === id);
+      });
+      var itemEquipe = d.querySelector('.uc-side [data-uc="tabEquipe"]');
+      if (itemEquipe && (id === 'tab4' || id === 'tab5' || id === 'tab6')) {
+        itemEquipe.classList.add('active');
+      }
+      var side = d.getElementById('ucSideNav');
+      var back = d.getElementById('ucBackdrop');
+      var menuButton = d.getElementById('menuButton');
+      if (side) side.classList.remove('open');
+      if (back) back.classList.remove('open');
+      if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+    } catch (_) {}
+
+    return true;
+  };
+
+})(window, document);
+</script>
+
+<style id="ucLoginFixoCSS">
+/* ÁREAS DE LOGIN: sempre abertas, nunca retráteis (aluno, professor, ADM, Dev) */
+.lock-card > h3 .seta-colapsavel, #cardAlunoLogin > h3 .seta-colapsavel { display: none !important; }
+.lock-card > h3.titulo-colapsavel, #cardAlunoLogin > h3.titulo-colapsavel { cursor: default; }
+body .card.lock-card > h3.titulo-colapsavel ~ .card-corpo-colapsavel, body #cardAlunoLogin > h3.titulo-colapsavel ~ .card-corpo-colapsavel, body .card.lock-card.fechado > .card-corpo-colapsavel, body #cardAlunoLogin.fechado > .card-corpo-colapsavel { display: block !important; }
+body .card.lock-card > h3 .seta-colapsavel, body #cardAlunoLogin > h3 .seta-colapsavel { display: none !important; }
+</style>
+<script>
+/* DOCUMENTOS EM UM LUGAR SÓ: os cards de documentos saem das abas e ficam no armazém,
+   aberto só pelo botão Documentos. Não reordena nem altera nenhum outro card. */
+(function () {
+  var DOC_RE = /(document|declara|certific|carteirinha|assinatura|curr[ií]culo|contrato|termo|recibo|matr[ií]cula)/i;
+  var CHK_RE = /check-?in|presen|chamada|hoje|carteirinha|curr[ií]culo|dandara/i;
+  function armazem() {
+    var a = document.getElementById('ucDocsArmazem');
+    if (!a) { a = document.createElement('div'); a.id = 'ucDocsArmazem'; a.style.display = 'none'; document.body.appendChild(a); }
+    return a;
+  }
+  function tituloDe(c) {
+    var fs = c.children;
+    for (var i = 0; i < fs.length; i++) if (fs[i].tagName === 'H3') return fs[i].textContent.replace(/\s+/g, ' ').trim();
+    return '';
+  }
+  function recolher() {
+    document.querySelectorAll('.tab-content').forEach(function (tab) {
+      [].slice.call(tab.querySelectorAll('.card')).forEach(function (c) {
+        var t = tituloDe(c);
+        if (!t || !DOC_RE.test(t) || CHK_RE.test(t)) return;
+        var pai = c.parentElement ? c.parentElement.closest('.card') : null;
+        if (pai && tab.contains(pai)) return;
+        armazem().appendChild(c);
+      });
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.tabs button, .tabs-equipe button')) setTimeout(recolher, 400);
+  }, true);
+  setTimeout(recolher, 1500);
+})();
+</script>
+
+<script id="ucCheckinCronogramaV1">
+/* Check-in v2: definir aula do dia (cronograma), atraso 10 min + falta de compromisso,
+   critérios de avaliação editáveis por graduação na ADM. */
+(function (w, d) {
+  'use strict';
+  if (w.__UC_CHECKIN_CRONOGRAMA_V1__) return;
+  w.__UC_CHECKIN_CRONOGRAMA_V1__ = true;
+
+  var TIPOS_BLOCO = [
+    { id: 'toques', label: 'Toques e musicalidade', fixoMin: 30, inicio: true },
+    { id: 'fisico_inferior', label: 'Treino físico inferior' },
+    { id: 'fisico_superior', label: 'Treino físico superior' },
+    { id: '2a2_ataque', label: '2 a 2 ataque e defesa' },
+    { id: '2a2_benguela', label: '2 a 2 Benguela' },
+    { id: '2a2_angola', label: '2 a 2 Angola' },
+    { id: 'seq_angola', label: 'Sequência de Angola' },
+    { id: 'seq_benguela', label: 'Sequência de Benguela' },
+    { id: 'seq_regional', label: 'Sequência de regional' },
+    { id: 'maculele', label: 'Aulas de maculelê', padraoMin: 30 },
+    { id: 'mobilidade', label: 'Treino de mobilidade' }
+  ];
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hojeISO() {
+    try { return typeof dataLocalISO === 'function' ? dataLocalISO() : new Date().toISOString().slice(0, 10); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function agoraHM() {
+    var n = new Date();
+    return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  }
+  function agoraMin() {
+    var n = new Date();
+    return n.getHours() * 60 + n.getMinutes();
+  }
+  function hmParaMin(hm) {
+    if (!hm || !/^\d{1,2}:\d{2}/.test(hm)) return null;
+    var p = String(hm).split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
+  function tolerancia() {
+    var t = (w.CONFIG && Number(w.CONFIG.toleranciaAtrasoMin));
+    return isFinite(t) && t >= 0 ? t : 10;
+  }
+  function list(col) {
+    try { return (w.DB && DB.listar) ? (DB.listar(col) || []) : []; } catch (e) { return []; }
+  }
+  function save(col, dados, id) {
+    return w.DB && DB.salvar ? DB.salvar(col, dados, id) : Promise.reject(new Error('DB indisponível'));
+  }
+  function toast(msg, tipo) {
+    if (typeof w.mostrarToast === 'function') w.mostrarToast(msg, tipo);
+  }
+
+  /* ---------- Cronograma / Aula do dia ---------- */
+  function obterAulaHoje() {
+    if (typeof w.ucObterAulaDoDia === 'function') return w.ucObterAulaDoDia(hojeISO());
+    var lista = list('aulasDoDia').filter(function (x) { return String(x.data || '') === hojeISO(); });
+    lista.sort(function (a, b) {
+      return String(b.atualizadoEm || b.criadoEm || '').localeCompare(String(a.atualizadoEm || a.criadoEm || ''));
+    });
+    return lista[0] || null;
+  }
+
+  function horarioInicioPoloHoje() {
+    try {
+      if (typeof w.aulaDeHoje === 'function') {
+        var a = w.aulaDeHoje();
+        if (a && a.horaInicio) return a.horaInicio;
+      }
+    } catch (e) {}
+    var diaSemana = new Date().getDay(); // 0=dom
+    var hs = list('horarios').filter(function (h) { return Number(h.diaSemana) === diaSemana; });
+    if (hs.length) return hs[0].horaInicio || hs[0].hora || null;
+    return null;
+  }
+
+  function calcularAtrasoInfo() {
+    var inicio = horarioInicioPoloHoje();
+    var inicioMin = hmParaMin(inicio);
+    if (inicioMin == null) return { atrasado: false, atrasoMin: 0, faltaCompromisso: false, horaInicio: inicio };
+    var diff = agoraMin() - inicioMin;
+    var tol = tolerancia();
+    var atrasado = diff > tol;
+    return {
+      atrasado: atrasado,
+      atrasoMin: Math.max(0, diff),
+      faltaCompromisso: atrasado,
+      horaInicio: inicio,
+      tolerancia: tol
+    };
+  }
+
+  function temaDeCronograma(blocos) {
+    if (!blocos || !blocos.length) return '';
+    return blocos.map(function (b) {
+      return b.label + (b.minutos ? ' (' + b.minutos + ' min)' : '');
+    }).join(' → ');
+  }
+
+  function htmlFormCronograma(reg) {
+    var blocos = (reg && reg.cronograma && reg.cronograma.length) ? reg.cronograma.slice() : [
+      { id: 'toques', label: 'Toques e musicalidade', minutos: 30, fixo: true },
+      { id: 'fisico_inferior', label: 'Treino físico inferior', minutos: 40 },
+      { id: '2a2_benguela', label: '2 a 2 Benguela', minutos: 30 },
+      { id: 'mobilidade', label: 'Treino de mobilidade', minutos: 20 }
+    ];
+    var opts = TIPOS_BLOCO.map(function (t) {
+      return '<option value="' + t.id + '">' + esc(t.label) + '</option>';
+    }).join('');
+    var rows = blocos.map(function (b, i) {
+      var isToques = b.id === 'toques' || /toques/i.test(b.label || '');
+      return '<div class="uc-crono-row" data-i="' + i + '" style="display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap;">' +
+        '<select class="uc-crono-tipo" ' + (isToques ? 'disabled' : '') + ' style="flex:2;min-width:140px;">' +
+        TIPOS_BLOCO.map(function (t) {
+          return '<option value="' + t.id + '"' + (t.id === b.id ? ' selected' : '') + '>' + esc(t.label) + '</option>';
+        }).join('') +
+        '</select>' +
+        '<input class="uc-crono-min" type="number" min="5" max="120" value="' + (isToques ? 30 : (b.minutos || 30)) + '" ' +
+        (isToques ? 'readonly' : '') + ' style="width:72px;" title="minutos">' +
+        '<span class="mini">min</span>' +
+        (isToques ? '<span class="pill pill-info">início fixo</span>' :
+          '<button type="button" class="btn btn-danger btn-mini uc-crono-rm" title="Remover">×</button>') +
+        '</div>';
+    }).join('');
+    return '<p class="mini" style="margin-bottom:8px;">Monte o <b>cronograma completo</b> da aula. ' +
+      '<b>Toques e musicalidade</b> ficam fixos em 30 min no início. O restante do treino fica entre 1 h e 2 h (você define os tempos).</p>' +
+      '<div id="ucCronoLista">' + rows + '</div>' +
+      '<button type="button" class="btn btn-secondary btn-mini" id="ucCronoAdd"><i class="fas fa-plus"></i> Adicionar bloco</button>' +
+      '<label class="campo-label" style="margin-top:10px;">Observações (opcional)</label>' +
+      '<input id="ucCronoObs" placeholder="Ex.: uniforme completo, roda no final" value="' + esc(reg && reg.observacao || '') + '">' +
+      '<p class="mini" id="ucCronoTotal" style="margin-top:8px;"></p>';
+  }
+
+  function lerBlocosDoForm() {
+    var lista = d.getElementById('ucCronoLista');
+    if (!lista) return [];
+    var out = [];
+    [].forEach.call(lista.querySelectorAll('.uc-crono-row'), function (row) {
+      var sel = row.querySelector('.uc-crono-tipo');
+      var inp = row.querySelector('.uc-crono-min');
+      var id = sel ? sel.value : 'fisico_inferior';
+      var meta = TIPOS_BLOCO.filter(function (t) { return t.id === id; })[0];
+      var min = parseInt(inp && inp.value, 10) || 30;
+      if (id === 'toques') min = 30;
+      out.push({
+        id: id,
+        label: meta ? meta.label : id,
+        minutos: min,
+        fixo: id === 'toques'
+      });
+    });
+    return out;
+  }
+
+  function atualizarTotalCrono() {
+    var el = d.getElementById('ucCronoTotal');
+    if (!el) return;
+    var b = lerBlocosDoForm();
+    var total = b.reduce(function (s, x) { return s + (x.minutos || 0); }, 0);
+    var treino = b.filter(function (x) { return x.id !== 'toques'; }).reduce(function (s, x) { return s + (x.minutos || 0); }, 0);
+    var okTreino = treino >= 60 && treino <= 120;
+    el.innerHTML = 'Total: <b>' + total + ' min</b> (toques 30 + treino ' + treino + ' min). ' +
+      (okTreino ? '<span style="color:#20c77a;">Treino dentro de 1–2 h ✓</span>' :
+        '<span style="color:#f4c95d;">Ajuste o treino para ficar entre 60 e 120 min.</span>');
+  }
+
+  function bindFormCrono() {
+    var lista = d.getElementById('ucCronoLista');
+    if (!lista) return;
+    function rebind() {
+      atualizarTotalCrono();
+      [].forEach.call(lista.querySelectorAll('.uc-crono-rm'), function (btn) {
+        btn.onclick = function () {
+          var row = btn.closest('.uc-crono-row');
+          if (row) row.remove();
+          atualizarTotalCrono();
+        };
+      });
+      [].forEach.call(lista.querySelectorAll('.uc-crono-tipo, .uc-crono-min'), function (el) {
+        el.onchange = el.oninput = atualizarTotalCrono;
+      });
+    }
+    rebind();
+    var add = d.getElementById('ucCronoAdd');
+    if (add) add.onclick = function () {
+      var div = d.createElement('div');
+      div.className = 'uc-crono-row';
+      div.style.cssText = 'display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap;';
+      div.innerHTML =
+        '<select class="uc-crono-tipo" style="flex:2;min-width:140px;">' +
+        TIPOS_BLOCO.filter(function (t) { return t.id !== 'toques'; }).map(function (t) {
+          return '<option value="' + t.id + '">' + esc(t.label) + '</option>';
+        }).join('') +
+        '</select>' +
+        '<input class="uc-crono-min" type="number" min="5" max="120" value="30" style="width:72px;">' +
+        '<span class="mini">min</span>' +
+        '<button type="button" class="btn btn-danger btn-mini uc-crono-rm">×</button>';
+      lista.appendChild(div);
+      rebind();
+    };
+  }
+
+  function salvarCronogramaECheckinProf(callback) {
+    var blocos = lerBlocosDoForm();
+    if (!blocos.length) { toast('Adicione pelo menos um bloco no cronograma.', 'erro'); return; }
+    var temToques = blocos.some(function (b) { return b.id === 'toques'; });
+    if (!temToques) {
+      blocos.unshift({ id: 'toques', label: 'Toques e musicalidade', minutos: 30, fixo: true });
+    } else {
+      blocos.forEach(function (b) { if (b.id === 'toques') b.minutos = 30; });
+    }
+    var treinoMin = blocos.filter(function (b) { return b.id !== 'toques'; }).reduce(function (s, b) { return s + (b.minutos || 0); }, 0);
+    if (treinoMin < 60 || treinoMin > 120) {
+      toast('O restante do treino deve ter entre 60 e 120 minutos.', 'erro');
+      return;
+    }
+    var obs = ((d.getElementById('ucCronoObs') || {}).value || '').trim();
+    var tema = temaDeCronograma(blocos);
+    var prof = null;
+    try {
+      if (w.sessaoEquipe) prof = { id: w.sessaoEquipe.id, nome: w.sessaoEquipe.nome };
+    } catch (e) {}
+    var aula = null;
+    try { if (typeof w.aulaDeHoje === 'function') aula = w.aulaDeHoje(); } catch (e2) {}
+    var poloId = aula && aula.poloId || '';
+    var poloNome = '';
+    if (poloId && w.DB) {
+      var p = DB.buscar('polos', poloId);
+      if (p) poloNome = p.nome || '';
+    }
+    var existente = obterAulaHoje();
+    var payload = {
+      data: hojeISO(),
+      tema: tema,
+      observacao: obs,
+      cronograma: blocos,
+      totalMinutos: blocos.reduce(function (s, b) { return s + (b.minutos || 0); }, 0),
+      treinoMinutos: treinoMin,
+      toquesMinutos: 30,
+      professorId: prof ? prof.id : '',
+      professorNome: prof ? prof.nome : '',
+      poloId: poloId,
+      poloNome: poloNome,
+      atualizadoEm: new Date().toISOString()
+    };
+    if (!existente) payload.criadoEm = payload.atualizadoEm;
+
+    var cadeia = save('aulasDoDia', payload, existente ? existente.id : undefined);
+
+    // Check-in do professor se ainda não fez
+    try {
+      if (typeof w.professorPresenteHoje === 'function' && !w.professorPresenteHoje() && typeof w.professorCheckinAula === 'function') {
+        /* marca presença sem reabrir modal */
+        var hora = agoraHM();
+        cadeia = cadeia.then(function () {
+          return save('professorPresenca', {
+            professorId: prof ? prof.id : '',
+            professorNome: prof ? prof.nome : '',
+            data: hojeISO(),
+            hora: hora,
+            poloId: poloId,
+            poloNome: poloNome,
+            observacao: 'Check-in com definição do cronograma da aula',
+            status: 'presente',
+            criadoEm: new Date().toISOString()
+          });
+        });
+      }
+    } catch (e3) {}
+
+    cadeia.then(function () {
+      toast('Aula do dia definida: ' + tema);
+      if (typeof w.fecharModal === 'function') w.fecharModal();
+      try {
+        if (typeof w.renderAbaProfessor === 'function') w.renderAbaProfessor();
+        if (typeof w.renderCheckin === 'function') w.renderCheckin();
+        if (typeof w.renderInicio === 'function') w.renderInicio();
+      } catch (e4) {}
+      if (typeof callback === 'function') callback();
+    }).catch(function () {
+      toast('Não foi possível salvar o cronograma.', 'erro');
+    });
+  }
+
+  w.ucAbrirDefinirAulaDoDia = function (callbackDepois) {
+    var reg = obterAulaHoje();
+    if (typeof w.abrirModal !== 'function') {
+      toast('Modal indisponível.', 'erro');
+      return;
+    }
+    w.abrirModal(
+      reg ? 'Alterar cronograma da aula de hoje' : 'Definir aula do dia',
+      htmlFormCronograma(reg),
+      '<button type="button" class="btn btn-gold" id="ucBtnSalvarCrono"><i class="fas fa-save"></i> Salvar cronograma e confirmar check-in</button>'
+    );
+    setTimeout(function () {
+      bindFormCrono();
+      var btn = d.getElementById('ucBtnSalvarCrono');
+      if (btn) btn.onclick = function () { salvarCronogramaECheckinProf(callbackDepois); };
+    }, 40);
+  };
+
+  // Sobrescreve o editor antigo para usar o cronograma
+  w.ucAbrirEditarAulaDoDia = function (cb) { w.ucAbrirDefinirAulaDoDia(cb); };
+
+  // No primeiro check-in do professor: abre automaticamente a definição
+  var oldProfCheckin = w.professorCheckinAula;
+  if (typeof oldProfCheckin === 'function' && !oldProfCheckin.__ucCrono) {
+    w.professorCheckinAula = function () {
+      var ja = obterAulaHoje();
+      if (!ja) {
+        w.ucAbrirDefinirAulaDoDia(function () {
+          try { if (typeof w.renderAbaProfessor === 'function') w.renderAbaProfessor(); } catch (e) {}
+        });
+        return;
+      }
+      return oldProfCheckin.apply(this, arguments);
+    };
+    w.professorCheckinAula.__ucCrono = true;
+  }
+
+  // Garante pergunta de aula ao validar aluno: se não houver cronograma, abre primeiro
+  function garantirAulaAntes(continuar) {
+    var reg = obterAulaHoje();
+    if (reg && reg.cronograma && reg.cronograma.length) {
+      if (typeof continuar === 'function') continuar();
+      return;
+    }
+    w.ucAbrirDefinirAulaDoDia(function () {
+      if (typeof continuar === 'function') continuar();
+    });
+  }
+
+  // Patch executarValidacaoCheckinProf via wrapper no ucProfCheckinCodigo
+  var oldCodigo = w.ucProfCheckinCodigo;
+  if (typeof oldCodigo === 'function' && !oldCodigo.__ucCrono) {
+    w.ucProfCheckinCodigo = function (txtOpt) {
+      var val = txtOpt != null ? txtOpt : ((d.getElementById('ucProfNfcCod') || {}).value || '');
+      garantirAulaAntes(function () {
+        // resolver aluno e registrar com atraso
+        var a = null;
+        try {
+          if (typeof w.resolverAlunoCodigo === 'function') a = w.resolverAlunoCodigo(val);
+        } catch (e) {}
+        // fallback: busca por token nas listas
+        if (!a && w.DB) {
+          var alunos = list('alunos');
+          var raw = String(val || '').trim();
+          a = alunos.filter(function (x) {
+            return x.qrToken === raw || x.nfcToken === raw ||
+              (raw.indexOf(x.qrToken || '___') >= 0) || (raw.indexOf(x.nfcToken || '___') >= 0) ||
+              String(x.codigoCheckin || '') === raw;
+          })[0] || null;
+        }
+        if (!a) {
+          // deixa o fluxo antigo tentar
+          return oldCodigo.call(w, txtOpt);
+        }
+        registrarAlunoAprovadoComAtraso(a);
+      });
+    };
+    w.ucProfCheckinCodigo.__ucCrono = true;
+  }
+
+  function registrarAlunoAprovadoComAtraso(a) {
+    var dia = hojeISO();
+    var aulaReg = obterAulaHoje();
+    var info = calcularAtrasoInfo();
+    var ckExistente = null;
+    try {
+      if (typeof w.obterCheckinDoDia === 'function') ckExistente = w.obterCheckinDoDia(a, dia);
+    } catch (e) {}
+    if (ckExistente && ckExistente.status === 'aprovado') {
+      if (typeof w.ucMostrarPerfilScan === 'function') w.ucMostrarPerfilScan(a, false, 'Check-in já validado hoje!');
+      else toast('Check-in já validado hoje.');
+      return;
+    }
+    var dados = {
+      alunoId: a.id,
+      alunoNome: a.nome,
+      alunoApelido: a.apelido || '',
+      poloId: (aulaReg && aulaReg.poloId) || '',
+      poloNome: (aulaReg && aulaReg.poloNome) || '',
+      aulaDoDia: aulaReg ? aulaReg.tema : '',
+      cronograma: aulaReg ? aulaReg.cronograma : [],
+      data: dia,
+      hora: ckExistente ? (ckExistente.hora || agoraHM()) : agoraHM(),
+      tipo: 'carteirinha_qr_nfc',
+      status: 'aprovado',
+      atrasoMin: info.atrasoMin,
+      atrasado: info.atrasado,
+      faltaCompromisso: !!info.faltaCompromisso,
+      observacaoProfessor: 'Validado pelo professor via QR/NFC' +
+        (aulaReg ? ' · Aula: ' + aulaReg.tema : '') +
+        (info.faltaCompromisso ? ' · FALTA DE COMPROMISSO (atraso ' + info.atrasoMin + ' min, tolerância ' + info.tolerancia + ' min)' : ''),
+      avaliadoPor: (w.sessaoEquipe && w.sessaoEquipe.nome) || 'Professor',
+      avaliadoEm: new Date().toISOString()
+    };
+    if (!ckExistente) dados.criadoEm = dados.avaliadoEm;
+
+    save('presencas', dados, ckExistente ? ckExistente.id : undefined).then(function () {
+      var msg = '✅ Check-in validado: ' + (a.apelido || a.nome);
+      if (info.faltaCompromisso) msg += ' · falta de compromisso (atraso ' + info.atrasoMin + ' min)';
+      toast(msg, info.faltaCompromisso ? 'erro' : undefined);
+      var inp = d.getElementById('ucProfNfcCod');
+      if (inp) inp.value = '';
+      try {
+        if (typeof w.renderAbaProfessor === 'function') w.renderAbaProfessor();
+        if (typeof w.ucAtualizarRelatorioSemanalUI === 'function') w.ucAtualizarRelatorioSemanalUI();
+        if (typeof w.ucMostrarPerfilScan === 'function') {
+          w.ucMostrarPerfilScan(a, false, info.faltaCompromisso
+            ? 'Check-in ok, com falta de compromisso (atraso ' + info.atrasoMin + ' min)'
+            : '✅ Check-in validado com sucesso!');
+        }
+      } catch (e2) {}
+    }).catch(function () {
+      toast('Falha ao registrar presença.', 'erro');
+    });
+  }
+
+  /* ---------- Critérios de avaliação por graduação (ADM) ---------- */
+  var CRITERIOS_PADRAO = [
+    { id: 'frequencia', nome: 'Frequência', peso: 25 },
+    { id: 'compromisso', nome: 'Compromisso (atrasos/faltas)', peso: 20 },
+    { id: 'tecnica', nome: 'Técnica', peso: 20 },
+    { id: 'musicalidade', nome: 'Musicalidade / instrumentos', peso: 20 },
+    { id: 'disciplina', nome: 'Disciplina', peso: 15 }
+  ];
+
+  function graduacoesLista() {
+    var g = (w.CONFIG && w.CONFIG.graduacoes) || [];
+    if (g && g.length) return g.map(function (x) { return typeof x === 'string' ? x : (x.nome || x.id || String(x)); });
+    return ['Crua', 'Amarela', 'Laranja', 'Azul', 'Verde', 'Roxa', 'Marrom', 'Preta'];
+  }
+
+  function criteriosDaGraduacao(grad) {
+    var todos = list('criteriosAvaliacaoGraduacao');
+    var ach = todos.filter(function (c) { return String(c.graduacao || '') === String(grad); })[0];
+    if (ach && ach.criterios && ach.criterios.length) return ach.criterios;
+    return CRITERIOS_PADRAO.map(function (c) { return Object.assign({}, c); });
+  }
+
+  w.ucSalvarCriteriosGraduacao = function () {
+    var sel = d.getElementById('ucCritGrad');
+    var grad = sel ? sel.value : '';
+    if (!grad) { toast('Selecione a graduação.', 'erro'); return; }
+    var rows = d.querySelectorAll('#ucCritLista .uc-crit-row');
+    var criterios = [];
+    [].forEach.call(rows, function (row) {
+      var nome = (row.querySelector('.uc-crit-nome') || {}).value || '';
+      var peso = parseInt((row.querySelector('.uc-crit-peso') || {}).value, 10) || 0;
+      var id = (row.getAttribute('data-id') || nome.toLowerCase().replace(/\s+/g, '_'));
+      if (nome.trim()) criterios.push({ id: id, nome: nome.trim(), peso: peso });
+    });
+    var soma = criterios.reduce(function (s, c) { return s + (c.peso || 0); }, 0);
+    if (!criterios.length) { toast('Informe ao menos um critério.', 'erro'); return; }
+    var existente = list('criteriosAvaliacaoGraduacao').filter(function (c) {
+      return String(c.graduacao) === String(grad);
+    })[0];
+    var payload = {
+      graduacao: grad,
+      criterios: criterios,
+      somaPesos: soma,
+      atualizadoEm: new Date().toISOString()
+    };
+    if (!existente) payload.criadoEm = payload.atualizadoEm;
+    save('criteriosAvaliacaoGraduacao', payload, existente ? existente.id : undefined).then(function () {
+      toast('Critérios de ' + grad + ' salvos' + (soma !== 100 ? ' (soma dos pesos: ' + soma + ')' : ' (100%)') + '.');
+      montarCardAdmCriterios();
+    }).catch(function () { toast('Falha ao salvar critérios.', 'erro'); });
+  };
+
+  function htmlCritériosEditor() {
+    var grads = graduacoesLista();
+    var grad = (d.getElementById('ucCritGrad') || {}).value || grads[0];
+    var crits = criteriosDaGraduacao(grad);
+    return '<label class="campo-label">Graduação</label>' +
+      '<select id="ucCritGrad">' + grads.map(function (g) {
+        return '<option value="' + esc(g) + '"' + (g === grad ? ' selected' : '') + '>' + esc(g) + '</option>';
+      }).join('') + '</select>' +
+      '<p class="mini" style="margin:8px 0;">Cada graduação tem prioridades próprias. Ajuste os pesos (sugestão: soma 100).</p>' +
+      '<div id="ucCritLista">' + crits.map(function (c, i) {
+        return '<div class="uc-crit-row" data-id="' + esc(c.id) + '" style="display:flex;gap:6px;margin:6px 0;align-items:center;">' +
+          '<input class="uc-crit-nome" value="' + esc(c.nome) + '" style="flex:2;" placeholder="Nome do critério">' +
+          '<input class="uc-crit-peso" type="number" min="0" max="100" value="' + (c.peso || 0) + '" style="width:70px;" title="peso">' +
+          '<span class="mini">%</span></div>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn btn-gold" onclick="ucSalvarCriteriosGraduacao()"><i class="fas fa-save"></i> Salvar critérios desta graduação</button>' +
+      '<p class="mini" style="margin-top:8px;">Atrasos e faltas de compromisso entram no critério de Compromisso na avaliação semanal.</p>';
+  }
+
+  function montarCardAdmCriterios() {
+    var tab = d.getElementById('tab5') || d.getElementById('conteudoAdm');
+    if (!tab) return;
+    var box = d.getElementById('ucCardCriteriosAval');
+    if (!box) {
+      box = d.createElement('div');
+      box.id = 'ucCardCriteriosAval';
+      box.className = 'card';
+      box.style.border = '1px solid var(--gold)';
+      tab.insertBefore(box, tab.firstChild);
+    }
+    box.innerHTML = '<h3 class="titulo-colapsavel"><i class="fas fa-sliders-h"></i> Critérios de avaliação por graduação <i class="fas fa-chevron-down seta-colapsavel"></i></h3>' +
+      '<div class="card-corpo-colapsavel">' + htmlCritériosEditor() + '</div>';
+    var sel = d.getElementById('ucCritGrad');
+    if (sel) {
+      sel.onchange = function () {
+        var lista = d.getElementById('ucCritLista');
+        if (!lista) return;
+        var crits = criteriosDaGraduacao(sel.value);
+        lista.innerHTML = crits.map(function (c) {
+          return '<div class="uc-crit-row" data-id="' + esc(c.id) + '" style="display:flex;gap:6px;margin:6px 0;align-items:center;">' +
+            '<input class="uc-crit-nome" value="' + esc(c.nome) + '" style="flex:2;" placeholder="Nome do critério">' +
+            '<input class="uc-crit-peso" type="number" min="0" max="100" value="' + (c.peso || 0) + '" style="width:70px;">' +
+            '<span class="mini">%</span></div>';
+        }).join('');
+      };
+    }
+  }
+
+  // Injeta card ADM ao abrir tab5
+  var oldAbrir = w.abrirAba;
+  if (typeof oldAbrir === 'function' && !oldAbrir.__ucCronoAdm) {
+    w.abrirAba = function (id) {
+      var r = oldAbrir.apply(this, arguments);
+      if (id === 'tab5') setTimeout(montarCardAdmCriterios, 200);
+      return r;
+    };
+    w.abrirAba.__ucCronoAdm = true;
+  }
+  setTimeout(montarCardAdmCriterios, 1500);
+
+  // Expose helpers
+  w.ucCalcularAtrasoInfo = calcularAtrasoInfo;
+  w.ucObterAulaHojeCronograma = obterAulaHoje;
+  w.ucRegistrarAlunoCheckinProf = registrarAlunoAprovadoComAtraso;
+
+})(window, document);
 </script>
 </body>
 </html>
