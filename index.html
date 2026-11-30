@@ -1351,7 +1351,7 @@ var EQUIPE_PAPEIS = [
   { id: 'dev', nome: 'Dev / Suporte' }
 ];
 
-var COLECOES = ['agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'metasAluno', 'fotosTreino', 'chatAlunos'];
+var COLECOES = ['agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'curriculoAluno', 'metasAluno', 'fotosTreino', 'chatAlunos'];
 
 var CONFIG_PADRAO = {
   tituloApp: 'Universo Capoeira',
@@ -4492,6 +4492,37 @@ function renderAluno() {
   if (ae && p && p.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   renderAlunoAgora();
 }
+function ucAlunoIrSecao(tipo) {
+  var painel = document.getElementById('cardAlunoPainel');
+  if (!painel) return;
+  if (tipo === 'carteirinha') {
+    var cart = document.getElementById('ucCarteirinhaWrap');
+    if (cart) { cart.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+    if (typeof renderizarCarteirinha === 'function' && typeof alunoLogado === 'function') {
+      try { renderizarCarteirinha(alunoLogado()); } catch (e) {}
+      cart = document.getElementById('ucCarteirinhaWrap');
+      if (cart) { cart.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+    }
+  }
+  var regras = {
+    perfil: /Meu Perfil/i,
+    avaliacoes: /Minhas Avaliações Semanais|Minhas Avaliações Semestrais/i,
+    documentos: /Certificados|Documentos/i,
+    formacao: /Formação de Professor|meus relatórios/i
+  };
+  var regra = regras[tipo];
+  if (regra) {
+    var hs = painel.querySelectorAll('h2,h3,h4');
+    for (var i = 0; i < hs.length; i++) {
+      if (regra.test(hs[i].textContent || '')) {
+        hs[i].scrollIntoView({behavior:'smooth', block:'start'});
+        return;
+      }
+    }
+  }
+  if (typeof mostrarToast === 'function') mostrarToast('Esta seção está disponível na área correspondente do aplicativo.');
+}
+
 function renderAlunoAgora() {
   try {
     if (sessaoAlunoId) localStorage.setItem('uc_sessao_aluno_v87', sessaoAlunoId);
@@ -4561,7 +4592,20 @@ function renderAlunoAgora() {
           '<button class="btn btn-secondary" onclick="abrirAba(\'tab2\'); this.closest(\'.card\').remove();"><i class="fas fa-map-marker-alt"></i> Ir para o Check-in</button>' +
         '</div>'
       : '') +
+    '<div class="flex-btn" style="margin:0 0 10px;">' +
     '<button class="btn btn-back" onclick="sairAluno()"><i class="fas fa-sign-out-alt"></i> Sair</button>' +
+    '<button type="button" class="btn btn-gold" onclick="ucMostrarPerfilScan(alunoLogado(), false, \'Currículo do cadastro\')"><i class="fas fa-book-open"></i> Currículo completo</button>' +
+    '</div>' +
+    '<div class="card uc-aluno-subnav" role="navigation" aria-label="Subabas do Aluno" style="padding:8px;margin:0 0 10px;border:1px solid var(--primary-green);">' +
+    '<div class="mini" style="font-weight:800;color:var(--primary-green);margin-bottom:6px;">ÁREAS DO ALUNO</div>' +
+    '<div class="flex-btn">' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAlunoIrSecao(\'perfil\')">Perfil</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucMostrarPerfilScan(alunoLogado(), false, \'Currículo do cadastro\')">Currículo</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAlunoIrSecao(\'carteirinha\')">Carteirinha</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAlunoIrSecao(\'formacao\')">Formação</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAlunoIrSecao(\'avaliacoes\')">Avaliações</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAlunoIrSecao(\'documentos\')">Documentos</button>' +
+    '</div></div>' +
 
     /* ===== CABEÇALHO DO ALUNO ===== */
     '<div style="text-align:center; margin-bottom:10px;">' +
@@ -4879,6 +4923,48 @@ function enviarSolicitacaoTreino(btn) {
 /* ---------------------------------------------------------------
    12. ABA PROFESSOR
    --------------------------------------------------------------- */
+function ucProfessorIrSecao(tipo) {
+  var box = document.getElementById('conteudoProfessor');
+  if (!box) return;
+  var regras = {
+    painel: /Perfil do Professor|Check-in do Professor na Aula|Resumo Rápido de Hoje|ÁREAS DO PROFESSOR/i,
+    alunos: /Interação Aluno-PROFESSOR|Cadastro de Aluno pelo Professor|Gestão de Alunos|Central de Cadastros|Alunos|Ficha do aluno|Batizado/i,
+    avaliacoes: /Avaliação semanal|Avaliação bimestral|painel de avaliação de conhecimentos|Avaliações|Metas dos alunos/i,
+    formacao: /Formação de Professor|Formação/i,
+    aulas: /Aulas com alongamento|Horários|Polos|Plano de aula|Aula semanal/i,
+    avisos: /Avisos|Chat|Mensagens/i,
+    arquivo: /Certificados Emitidos|Emitir Certificado|Arquivo/i
+  };
+  var regra = regras[tipo];
+  if (!regra) return;
+
+  // 1) Caso especial Formação: janela dedicada
+  if (tipo === 'formacao') {
+    var form = document.getElementById('janelaFormacaoProfessor');
+    if (form) {
+      form.style.display = 'block';
+      try { form.scrollIntoView({behavior:'smooth', block:'start'}); } catch (e) { form.scrollIntoView(); }
+      return; // encontrou — não mostra toast de erro
+    }
+  }
+
+  // 2) Procura card pelo título
+  var cards = box.querySelectorAll('.card');
+  for (var i = 0; i < cards.length; i++) {
+    var h = cards[i].querySelector('h2,h3,h4');
+    if (h && regra.test(h.textContent || '')) {
+      try { cards[i].scrollIntoView({behavior:'smooth', block:'start'}); } catch (e) { cards[i].scrollIntoView(); }
+      return; // encontrou — não mostra toast de erro
+    }
+  }
+
+  // 3) Só mostra o aviso se realmente não encontrou nada
+  if (typeof mostrarToast === 'function') {
+    mostrarToast('Esta seção ainda não está disponível nesta sessão.');
+  }
+}
+
+
 function renderAbaProfessor() {
   var box = $('conteudoProfessor');
   if (!exigirEquipe(['professor', 'adm', 'dev'], box, 'professor')) {
@@ -4898,6 +4984,17 @@ function renderAbaProfessor() {
   var alunos = DB.listar('alunos').slice().sort(function (a, b) { return normalizar(a.nome).localeCompare(normalizar(b.nome)); });
 
   var html = '';
+  html += '<div class="card uc-prof-subnav" role="navigation" aria-label="Subabas do Professor" style="position:sticky;top:4px;z-index:5;border:1px solid var(--gold);padding:8px;">' +
+    '<div class="mini" style="font-weight:800;margin-bottom:6px;color:var(--gold);">ÁREAS DO PROFESSOR</div>' +
+    '<div class="flex-btn">' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'painel\')">Painel / Hoje</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'alunos\')">Alunos / Gestão</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'avaliacoes\')">Avaliações</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'formacao\')">Formação</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'aulas\')">Aulas</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'avisos\')">Avisos</button>' +
+    '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'arquivo\')">Arquivo</button>' +
+    '</div><p class="mini" style="margin:6px 0 0;">ADM e Dev continuam no menu Equipe, sem serem misturados às funções do Professor.</p></div>';
 
   html += '<div class="card" id="ucPerfilProfessor" style="border:1px solid var(--gold);">' +
     '<h3 style="color:var(--gold);"><i class="fas fa-id-card"></i> Perfil do Professor</h3>' +
@@ -6178,6 +6275,28 @@ function confirmarEmissaoCertificado() {
 /* ---------------------------------------------------------------
    13. ABA ADM
    --------------------------------------------------------------- */
+/* Controle do modo exclusivo: depende de ponte nativa Android fornecida pelo APK. */
+function ucAlternarModoExclusivo(ativar) {
+  var ponte = window.AndroidModoExclusivo;
+  var metodo = ativar ? 'ativarModoQuiosque' : 'desativarModoQuiosque';
+  if (!ponte || typeof ponte[metodo] !== 'function') {
+    if (typeof mostrarToast === 'function') {
+      mostrarToast('Este APK ainda não oferece integração nativa com o modo quiosque. Nenhum bloqueio foi ativado.', 'erro');
+    } else {
+      alert('Este APK ainda não oferece integração nativa com o modo quiosque. Nenhum bloqueio foi ativado.');
+    }
+    return false;
+  }
+  try {
+    ponte[metodo]();
+    if (typeof mostrarToast === 'function') mostrarToast(ativar ? 'Solicitação de modo exclusivo enviada ao Android.' : 'Solicitação para sair do modo exclusivo enviada ao Android.', 'sucesso');
+    return true;
+  } catch (e) {
+    if (typeof mostrarToast === 'function') mostrarToast('O Android não confirmou a alteração do modo exclusivo.', 'erro');
+    return false;
+  }
+}
+
 function renderAbaAdm() {
   var box = $('conteudoAdm');
   if (!exigirEquipe(['adm', 'dev'], box, 'adm')) return;
@@ -6204,6 +6323,14 @@ function renderAbaAdm() {
     '<div class="lista-item" style="text-align:center;"><div class="badge-count">' + DB.listar('certificados').length + '</div><div class="mini">certificados</div></div>' +
     '<div class="lista-item" style="text-align:center;"><div class="badge-count">' + DB.listar('polos').length + '</div><div class="mini">polos</div></div>' +
     '</div></div>';
+
+  /* --- modo exclusivo do aparelho (requer suporte nativo no APK) --- */
+  html += '<div class="card"><h3><i class="fas fa-lock"></i> Modo exclusivo do Universo Capoeira</h3>' +
+    '<p class="mini">Quando o APK tiver integração nativa com o modo quiosque do Android, o ADM poderá ativar o uso exclusivo do aparelho e desativá-lo para devolver o uso normal do celular.</p>' +
+    '<div class="flex-btn" style="margin-top:8px;">' +
+    '<button type="button" class="btn btn-mini" onclick="ucAlternarModoExclusivo(true)"><i class="fas fa-lock"></i> Ligar modo exclusivo</button>' +
+    '<button type="button" class="btn btn-back btn-mini" onclick="ucAlternarModoExclusivo(false)"><i class="fas fa-unlock"></i> Desligar modo exclusivo</button>' +
+    '</div><p class="mini" style="margin-top:8px;">Estado: aguardando integração nativa do APK. Este painel não finge bloquear outros aplicativos quando o Android não disponibiliza esse recurso.</p></div>';
 
   /* --- certificados: emitir (fluxo oficial) e testar (prévia sem salvar) --- */
   html += '<div class="card"><h3><i class="fas fa-award"></i> Certificados</h3>' +
@@ -9328,6 +9455,7 @@ function trSemNav(delta) { TR_SEM_OFFSET = Math.min(0, TR_SEM_OFFSET + delta); r
 function trHtmlSemanaAluno(a) {
   var seg = trSomaDias(trSegunda(dataLocalISO()), TR_SEM_OFFSET * 7), s = trSemana(a, seg), cats = Object.keys(s.porCat).sort(function (x, y) { return s.porCat[y] - s.porCat[x]; });
   var max = cats.length ? s.porCat[cats[0]] : 1, salvo = DB.buscar('semanasAluno', 's_' + a.id + '_' + seg);
+  var opiniaoSemana = salvo && salvo.opiniaoAluno ? salvo.opiniaoAluno : '';
   var h = '<div class="card tr-card" id="trCardSemana"><h3><i class="fas fa-calendar-week"></i> Minha semana de treino</h3>' +
     '<div class="tr-sem-nav"><button class="btn btn-secondary btn-mini" onclick="trSemNav(-1)"><i class="fas fa-chevron-left"></i></button>' +
     '<b style="font-size:.8rem;">' + dataBR(s.inicio) + ' – ' + dataBR(s.fim) + (TR_SEM_OFFSET === 0 ? ' (atual)' : '') + '</b>' +
@@ -9335,6 +9463,7 @@ function trHtmlSemanaAluno(a) {
     '<div class="tr-resumo"><div><b>' + trMinParaTexto(s.minutos) + '</b><span>carga da semana</span></div><div><b>' + s.aulas + '</b><span>aulas</span></div><div><b>' + Math.min(ucSemana(s.aluno, s.inicio).treinou + ucSemana(s.aluno, s.inicio).pend, UC_MIN_AULAS_SEMANA) + '/' + UC_MIN_AULAS_SEMANA + '</b><span>mínimo da semana</span></div>' +
     '<div><b>' + (salvo ? '☁️' : '—') + '</b><span>' + (salvo ? 'na nuvem' : 'a salvar') + '</span></div></div>';
   if (!cats.length) h += '<p class="sem-dados">Nenhum treino confirmado nesta semana.</p>';
+  else h += '<div class="lista-item" style="border-color:var(--primary-green);margin:8px 0;"><b style="color:var(--primary-green);"><i class="fas fa-trophy"></i> O que você mais treinou na semana</b><div style="margin-top:4px;">' + esc(trNomeCat(cats[0])) + ' <b>· ' + trMinParaTexto(s.porCat[cats[0]]) + '</b></div></div>';
   cats.forEach(function (c) {
     h += '<div class="tr-barra"><div class="tr-barra-rot"><span><i class="fas ' + trIconeCat(c) + '"></i> ' + esc(trNomeCat(c)) + '</span><b>' + trMinParaTexto(s.porCat[c]) + '</b></div><div class="tr-barra-fundo"><div class="tr-barra-cheia" style="width:' + Math.max(4, Math.round(s.porCat[c] / max * 100)) + '%"></div></div></div>';
   });
@@ -9346,9 +9475,33 @@ function trHtmlSemanaAluno(a) {
       (d.treino ? '<span class="mini">' + d.treino.itens.filter(function (i) { return !i.paralelo; }).map(function (i) { return esc(i.nome || trNomeCat(i.cat)) + ' ' + trMinParaTexto(i.min); }).join(' · ') + '</span>' : '') + '</span><span style="text-align:right;">' + st +
       (d.treino ? '<span class="mini"><b>' + trMinParaTexto(d.treino.total) + '</b></span>' : '') + '</span></div></div>';
   });
-  h += '<div class="flex-btn" style="margin-top:8px;"><button class="btn btn-gold" onclick="trVerBoletimAluno()"><i class="fas fa-file-alt"></i> Ver meu boletim</button></div>' +
-    '<p class="mini" style="margin-top:6px;">Toda semana o seu resumo é salvo na nuvem. Com ele o professor gera o boletim e o certificado no fim da avaliação.</p></div>';
+  h += '<h4 style="margin:12px 0 6px;font-size:.82rem;"><i class="fas fa-comment-dots"></i> Minha opinião sobre os treinos desta semana</h4>' +
+    '<p class="mini">Conte o que achou dos treinos, o que gostou e o que gostaria de praticar mais. Sua opinião fica registrada nesta semana.</p>' +
+    '<textarea id="trOpiniaoSemanaAluno" rows="3" maxlength="1200" placeholder="Escreva sua opinião sobre os treinos...">' + esc(opiniaoSemana) + '</textarea>' +
+    '<button type="button" class="btn btn-secondary" style="margin-top:6px;" onclick="trSalvarOpiniaoSemanaAluno(this)"><i class="fas fa-paper-plane"></i> Enviar minha opinião</button>' +
+    '<div class="flex-btn" style="margin-top:8px;"><button class="btn btn-gold" onclick="trVerBoletimAluno()"><i class="fas fa-file-alt"></i> Ver meu boletim</button></div>' +
+    '<p class="mini" style="margin-top:6px;">O resumo semanal é atualizado com os treinos confirmados. A opinião permanece vinculada à semana correspondente.</p></div>';
   return h;
+}
+
+function trSalvarOpiniaoSemanaAluno(btn) {
+  var a = alunoLogado();
+  if (!a) { mostrarToast('Faça login para enviar sua opinião.', 'erro'); return; }
+  var campo = $('trOpiniaoSemanaAluno'), opiniao = campo ? String(campo.value || '').trim() : '';
+  if (!opiniao) { mostrarToast('Escreva sua opinião antes de enviar.', 'erro'); return; }
+  var seg = trSomaDias(trSegunda(dataLocalISO()), TR_SEM_OFFSET * 7);
+  var id = 's_' + a.id + '_' + seg;
+  if (btn) { btn.disabled = true; btn.classList.add('carregando'); }
+  DB.salvar('semanasAluno', {
+    alunoId: a.id, alunoNome: a.nome, inicio: seg, fim: trSomaDias(seg, 6),
+    opiniaoAluno: opiniao, opiniaoEm: agoraISO()
+  }, id).then(function () {
+    mostrarToast('Sua opinião da semana foi registrada.');
+    if (btn) { btn.disabled = false; btn.classList.remove('carregando'); }
+  }).catch(function () {
+    if (btn) { btn.disabled = false; btn.classList.remove('carregando'); }
+    mostrarToast('Não foi possível salvar agora. Tente novamente.', 'erro');
+  });
 }
 
 function trHtmlPedidoAluno(a) {
@@ -20301,6 +20454,7 @@ window.TEIA = (function (dados) {
     c.innerHTML = '<h3><i class="fas fa-calendar-plus"></i> Eventos</h3>' +
       '<label class="campo-label">Nome do evento</label><input id="evNome" placeholder="Ex.: Roda do Porto — Museu do Amanhã">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><div style="flex:1"><label class="campo-label">Data</label><input id="evData" type="date" value="' + hojeISO() + '"></div>' +
+      '<div style="flex:1"><label class="campo-label">Horário</label><input id="evHora" type="time" value="17:00"></div>' +
       '<div style="flex:1"><label class="campo-label">Local</label><input id="evLocal" placeholder="Museu do Amanhã"></div></div>' +
       '<label style="display:block;margin:8px 0"><input type="checkbox" id="evObrig"> Evento obrigatório</label>' +
       '<label class="campo-label">Alunos participantes</label><div style="max-height:200px;overflow:auto;border:1px solid var(--line,#2c3646);border-radius:8px;padding:8px">' + checks + '</div>' +
@@ -20322,7 +20476,8 @@ window.TEIA = (function (dados) {
     var ids = Array.prototype.map.call(document.querySelectorAll('.ucEvAluno:checked'), function (cb) { return cb.value; });
     if (!nome || !data) { if (typeof g.mostrarToast === 'function') g.mostrarToast('Informe nome e data do evento.', 'erro'); return; }
     if (!ids.length) { if (typeof g.mostrarToast === 'function') g.mostrarToast('Escolha pelo menos um aluno.', 'erro'); return; }
-    DB.salvar('eventos', { nome: nome, data: data, local: local, obrigatorio: obrig, status: 'ativo', alunos: ids, presentes: {}, criadoEm: new Date().toISOString() }).then(function () {
+    var hora = (document.getElementById('evHora') ? document.getElementById('evHora').value : '') || '';
+    DB.salvar('eventos', { nome: nome, data: data, hora: hora, local: local, obrigatorio: obrig, status: 'ativo', alunos: ids, presentes: {}, criadoEm: new Date().toISOString() }).then(function () {
       if (typeof g.mostrarToast === 'function') g.mostrarToast('Evento criado para ' + ids.length + ' aluno(s).');
       document.getElementById('ucCardEventos') && document.getElementById('ucCardEventos').remove();
       cartao();
@@ -25954,7 +26109,7 @@ header .status,.app-status{border-radius:999px!important}
     var foto = p.foto || p.fotoUrl || av;
     var idShort = idCurto(p, ehProf);
     var qrId = compacto ? "cart-qrcode-ck" : (ehProf ? "cart-qrcode-prof" : "cart-qrcode");
-    var primeiro = (p.apelido || p.nome || (ehProf ? "Professor" : "Aluno")).split(" ")[0];
+    var primeiro = (ehProf ? (p.apelido || p.nome || "Professor") : (p.apelido || "Aluno")).split(" ")[0];
     var tituloTopo = compacto
       ? ('<i class="fas fa-id-card"></i> Carteirinha Digital Ativa — ' + esc(idShort))
       : (ehProf ? ("Carteirinha do " + (p.papel === "adm" ? "ADM" : (p.papel === "dev" ? "Dev" : "Professor")) + " — " + esc(primeiro)) : ("Bem-vindo, " + esc(primeiro) + "!"));
@@ -25966,6 +26121,7 @@ header .status,.app-status{border-radius:999px!important}
     var btnExtra = ehProf
       ? '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfLerQRCamera()"><i class="fas fa-qrcode"></i> Ler QR</button><button type="button" class="btn btn-secondary btn-mini" onclick="ucEditarCarteirinhaProf()"><i class="fas fa-pen"></i> Editar</button>'
       : '<button type="button" class="btn btn-mini" onclick="ucCarteirinhaBaixarAluno()"><i class="fas fa-download"></i> Baixar</button>' +
+        '<button type="button" class="btn btn-secondary btn-mini" onclick="ucMostrarPerfilScan(alunoLogado(), false, \'Currículo do cadastro\')"><i class="fas fa-book-open"></i> Ver currículo</button>' +
         '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAbrirPrivacidadeScan()"><i class="fas fa-user-shield"></i> Privacidade</button>' +
         '<button type="button" class="btn btn-secondary btn-mini" onclick="ucEditarCarteirinhaAluno()"><i class="fas fa-pen"></i> Atualizar</button>';
     return '<h2 style="color:#20c77a;font-size:1.02rem;margin:0 0 8px;">' + tituloTopo + '</h2>' +
@@ -25979,7 +26135,7 @@ header .status,.app-status{border-radius:999px!important}
             '<div style="display:flex;gap:12px;align-items:center;">' +
               '<img src="' + esc(foto) + '" data-av="' + esc(av) + '" onerror="this.src=this.dataset.av" alt="Foto" style="width:62px;height:62px;border-radius:50%;border:3px solid ' + esc(bordaFoto) + ';box-shadow:0 0 0 2px #2c8cff55;object-fit:cover;flex-shrink:0;">' +
               '<div style="text-align:left;min-width:0;flex:1;">' +
-                '<h3 style="margin:0;font-size:0.95rem;color:#d8edf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.nomeCompleto || p.nome || "Usuário") + '</h3>' +
+                '<h3 style="margin:0;font-size:0.95rem;color:#d8edf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.apelido || "Aluno") + '</h3>' +
                 '<span style="font-size:0.68rem;color:#8caab1;display:block;margin:2px 0 4px;">' + esc(tempoPessoa(p, ehProf)) + '</span>' +
                 '<div style="display:flex;align-items:center;gap:6px;"><div style="width:32px;height:7px;border-radius:4px;flex-shrink:0;background:' + fundoCorda(cols) + ';"></div><span style="font-size:0.65rem;color:#f4c95d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(cordaTxt) + '</span></div>' +
                 seloFormHtml +
@@ -26032,18 +26188,25 @@ header .status,.app-status{border-radius:999px!important}
       painel.insertBefore(box, painel.firstChild);
     } else if (box.dataset.sig === sig && document.getElementById("cart-qrcode")) { return; }
     box.dataset.sig = sig;
-    box.innerHTML = montarHTMLCarteirinha(aluno, false, false) + montarHTMLHistoricoPresencas(aluno, false);
+    box.innerHTML = montarHTMLCarteirinha(aluno, false, false) + (typeof window.ucCarteirinhaCurriculoInline === 'function' ? window.ucCarteirinhaCurriculoInline(aluno) : '') + montarHTMLHistoricoPresencas(aluno, false);
     var qrEl = document.getElementById("cart-qrcode");
     if (qrEl) desenharQR(qrEl, (typeof window.ucTextoQRAluno === 'function' ? window.ucTextoQRAluno(aluno) : codigoCheckin(aluno, false)), 72);
   };
 
   /* Gerenciador único de NFC: uma sessão/leitor por vez, cancelável. */
   var ucNfcSessao = null;
+  var ucNfcWakeLock = null;
+  function liberarTelaNFC(){
+    if(!ucNfcWakeLock)return;
+    var atual=ucNfcWakeLock;ucNfcWakeLock=null;
+    try{atual.release()}catch(e){}
+  }
   function pararNFCUnico(){
-    if(!ucNfcSessao) return;
+    if(!ucNfcSessao){liberarTelaNFC();return}
     var atual=ucNfcSessao; ucNfcSessao=null;
     try{atual.controller.abort()}catch(e){}
     try{atual.reader.onreading=null;atual.reader.onerror=null}catch(e2){}
+    liberarTelaNFC();
   }
   function lerTextoNFC(ev){
     try{var dec=new TextDecoder(), out=[];(ev.message.records||[]).forEach(function(rec){try{out.push(dec.decode(rec.data||new Uint8Array()))}catch(e){}});return out.join("\n").trim()}catch(e){return ""}
@@ -26055,7 +26218,17 @@ header .status,.app-status{border-radius:999px!important}
     ucNfcSessao=sessao;
     reader.onreading=function(ev){if(ucNfcSessao!==sessao)return;try{onReading(ev)}catch(e){console.warn("[UC NFC]",e)}};
     reader.onerror=function(){if(ucNfcSessao===sessao){pararNFCUnico();if(g.mostrarToast)g.mostrarToast("A leitura NFC foi interrompida. Tente novamente ou use QR.","erro")}};
-    return reader.scan({signal:controller.signal}).then(function(){if(ucNfcSessao!==sessao)return false;if(g.mostrarToast)g.mostrarToast(mensagem||"Aproxime a tag NFC...");return true}).catch(function(err){if(ucNfcSessao===sessao)pararNFCUnico();if(err&&err.name!=="AbortError"&&g.mostrarToast)g.mostrarToast("Não foi possível iniciar o NFC. Verifique permissões e NFC do aparelho.","erro");return false});
+    return reader.scan({signal:controller.signal}).then(function(){
+      if(ucNfcSessao!==sessao)return false;
+      if(navigator.wakeLock&&navigator.wakeLock.request){
+        navigator.wakeLock.request("screen").then(function(lock){
+          if(ucNfcSessao===sessao)ucNfcWakeLock=lock;
+          else try{lock.release()}catch(e){}
+        }).catch(function(){});
+      }
+      if(g.mostrarToast)g.mostrarToast((mensagem||"Aproxime a tag NFC...")+" Mantenha o aplicativo aberto.");
+      return true;
+    }).catch(function(err){if(ucNfcSessao===sessao)pararNFCUnico();if(err&&err.name!=="AbortError"&&g.mostrarToast)g.mostrarToast("Não foi possível iniciar o NFC. Verifique permissões e NFC do aparelho.","erro");return false});
   }
   g.__UC_STOP_NFC__ = pararNFCUnico;
 
@@ -26298,7 +26471,7 @@ header .status,.app-status{border-radius:999px!important}
     gerarCanvasCarteirinha(p, ehProf).then(function (blob) {
       var old = document.getElementById("ucPrevCartModal"); if (old) old.remove();
       var url = URL.createObjectURL(blob);
-      var nome = p.nomeCompleto || p.apelido || p.nome || "Capoeirista";
+      var nome = p.apelido || "Capoeirista";
       var cod = idCurto(p, ehProf);
       var fone = String(p.contato || "").replace(/\D/g, ""); if (fone && fone.length <= 11) fone = "55" + fone;
       var ov = document.createElement("div"); ov.id = "ucPrevCartModal";
@@ -26537,7 +26710,7 @@ header .status,.app-status{border-radius:999px!important}
     if (!a) return;
     if (!("NDEFReader" in g)) { if (g.mostrarToast) g.mostrarToast("Gravação NFC exige Chrome Android em HTTPS.", "erro"); return; }
     if (g.mostrarToast) g.mostrarToast("Encoste a tag NFC vazia para gravar...");
-    new NDEFReader().write((typeof g.ucTextoQRAluno === "function" && g.ucTextoQRAluno(a)) || codigoCheckin(a, false)).then(function () { if (g.mostrarToast) g.mostrarToast("✅ Cartão de " + (a.apelido || a.nome) + " gravado!"); }).catch(function () { if (g.mostrarToast) g.mostrarToast("Falha ao gravar tag NFC.", "erro"); });
+    new NDEFReader().write({ records: [{ recordType: "url", data: (typeof g.ucTextoQRAluno === "function" && g.ucTextoQRAluno(a)) || codigoCheckin(a, false) }] }).then(function () { if (g.mostrarToast) g.mostrarToast("✅ Cartão de " + (a.apelido || a.nome) + " gravado!"); }).catch(function () { if (g.mostrarToast) g.mostrarToast("Falha ao gravar tag NFC.", "erro"); });
   };
 
   /* 7. ATALHO NO INÍCIO (tab1) + PAINEL DO PROFESSOR + RELATÓRIO SEMANAL */
@@ -27432,7 +27605,7 @@ var oRP=g.renderAbaProfessor;if(typeof oRP==="function"&&!oRP.__v3){g.renderAbaP
 var oRK=g.renderCheckin;if(typeof oRK==="function"&&!oRK.__v3){g.renderCheckin=function(){var r=oRK.apply(this,arguments);removerModoCheckin();setTimeout(function(){removerModoCheckin();var a=g.alunoLogado&&g.alunoLogado();if(a)drawQR(el("cart-qrcode-ck"),g.ucTextoQRAluno(a),74)},60);return r};g.renderCheckin.__v3=true}
 var oAb=g.abrirAba;if(typeof oAb==="function"&&!oAb.__v3){g.abrirAba=function(id){var me=el("tabsEquipe"),be=el("btnToggleEquipe");if((id==="tab1"||id==="tab2"||id==="tab3")&&me){me.style.display="none";me.classList.remove("aberta");if(be)be.classList.remove("active")}var r=oAb.apply(this,arguments);setTimeout(function(){removerModoCheckin();mapearSubs();centrarSub(id)},90);return r};g.abrirAba.__v3=true}
 
-try{var qs=new URLSearchParams(location.search);if(qs.get("tk"))g.ucAbrirPerfilPublico(qs.get("tk"));else if(qs.get("profTk"))g.ucAbrirPerfilPublicoProf()}catch(e){}
+try{var qs=new URLSearchParams(location.search);if(qs.get("tk"))setTimeout(function(){g.ucScanTokenDecidir(qs.get("tk"))},0);else if(qs.get("profTk"))g.ucAbrirPerfilPublicoProf()}catch(e){}
 setInterval(function(){
   removerModoCheckin();
   var hd=el("headerAppTopo"),st=el("firebaseStatus");
@@ -27772,6 +27945,804 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
   document.addEventListener('DOMContentLoaded', atualizar);
   atualizar();
 })();
+</script>
+
+<script id="ucProtecaoAtualizacaoSomenteV1">
+/* ================================================================
+   POLÍTICA PERMANENTE — FORMAÇÃO DO ALUNO E ÁREA DO PROFESSOR
+   Estas áreas e suas subabas só podem ser atualizadas/corrigidas.
+   É proibido apagar registros da Formação ou excluir dados enquanto
+   a aba Professor (tab4) estiver ativa. A estrutura principal tab4
+   já é monitorada pelo UCGuardAbas existente.
+   ================================================================ */
+(function (global) {
+  'use strict';
+  if (global.UC_PROTECAO_ATUALIZACAO_SOMENTE_V1) return;
+  var colecoesFormacaoProtegidas = {
+    formacaoProfessor: true,
+    aulasFormacao: true,
+    provasFormacaoProfessor: true,
+    checkinsFormacao: true,
+    curriculoAluno: true
+  };
+  function professorAtivo() {
+    var tab = document.getElementById('tab4');
+    return !!(tab && tab.classList.contains('active'));
+  }
+  function bloqueada(col) {
+    return !!colecoesFormacaoProtegidas[String(col || '')] || professorAtivo();
+  }
+  function avisar(col) {
+    var msg = colecoesFormacaoProtegidas[String(col || '')]
+      ? 'A Formação do Aluno é protegida: os registros não podem ser apagados. Somente atualizações são permitidas.'
+      : 'A área Professor e suas subabas são protegidas: os itens só podem ser atualizados, não apagados.';
+    try {
+      if (typeof global.mostrarToast === 'function') global.mostrarToast(msg, 'erro');
+      else if (typeof global.toast === 'function') global.toast(msg, 'erro');
+      else console.warn('[UC-PROTECAO]', msg);
+    } catch (e) { console.warn('[UC-PROTECAO]', msg); }
+  }
+  if (global.DB && typeof global.DB.excluir === 'function' && !global.DB.excluir.__ucProtegido) {
+    var excluirOriginal = global.DB.excluir;
+    var excluirProtegido = function (col, id) {
+      if (bloqueada(col)) { avisar(col); return Promise.resolve(false); }
+      return excluirOriginal.apply(this, arguments);
+    };
+    excluirProtegido.__ucProtegido = true;
+    excluirProtegido.__ucOriginal = excluirOriginal;
+    global.DB.excluir = excluirProtegido;
+  }
+  if (global.DB && typeof global.DB.limparColecao === 'function' && !global.DB.limparColecao.__ucProtegido) {
+    var limparOriginal = global.DB.limparColecao;
+    var limparProtegido = function (col) {
+      if (bloqueada(col)) { avisar(col); return Promise.resolve(false); }
+      return limparOriginal.apply(this, arguments);
+    };
+    limparProtegido.__ucProtegido = true;
+    limparProtegido.__ucOriginal = limparOriginal;
+    global.DB.limparColecao = limparProtegido;
+  }
+  /* Impede também a remoção lógica da inscrição na Formação. */
+  global.ucFpRemover = function () {
+    avisar('formacaoProfessor');
+    return false;
+  };
+  global.UC_PROTECAO_ATUALIZACAO_SOMENTE_V1 = {
+    ativa: true,
+    regra: 'Formação do Aluno e aba Professor/subabas: somente atualizar; nunca apagar.',
+    colecoesFormacaoProtegidas: Object.keys(colecoesFormacaoProtegidas)
+  };
+})(window);
+</script>
+
+<!-- UC_CURRICULO_ALUNO_ACESSO_VISIVEL_20261130 -->
+<script>
+(function (W) {
+  'use strict';
+  if (W.__ucCurriculoAlunoAcessoVisivel20261130) return;
+  W.__ucCurriculoAlunoAcessoVisivel20261130 = true;
+
+  W.ucAbrirCurriculoAluno = function () {
+    var aluno = (typeof W.alunoLogado === 'function') ? W.alunoLogado() : null;
+    if (!aluno) {
+      if (typeof W.mostrarToast === 'function') W.mostrarToast('Entre na sua conta de aluno para visualizar o currículo.', 'erro');
+      return;
+    }
+    if (typeof W.ucMostrarPerfilScan !== 'function') {
+      if (typeof W.mostrarToast === 'function') W.mostrarToast('O visualizador do currículo não está disponível neste momento.', 'erro');
+      return;
+    }
+    try {
+      W.ucMostrarPerfilScan(aluno, false, 'Currículo completo do aluno');
+    } catch (e) {
+      console.error('[UC currículo aluno] Não foi possível abrir o currículo.', e);
+      if (typeof W.mostrarToast === 'function') W.mostrarToast('Não foi possível abrir o currículo. Tente novamente.', 'erro');
+    }
+  };
+
+  var renderBase = W.renderCurriculoAluno;
+  if (typeof renderBase === 'function' && !renderBase.__ucAcessoVisivel20261130) {
+    var renderAtualizado = function () {
+      var resultado = renderBase.apply(this, arguments);
+      try {
+        var box = document.getElementById('boxCurriculoAluno');
+        var aluno = (typeof W.alunoLogado === 'function') ? W.alunoLogado() : null;
+        if (!box || !aluno) return resultado;
+        var area = document.getElementById('ucCurriculoAlunoAcesso');
+        if (!area) {
+          area = document.createElement('div');
+          area.id = 'ucCurriculoAlunoAcesso';
+          area.style.cssText = 'margin-top:10px;padding:10px;border:1px solid var(--primary-green);border-radius:12px;';
+          box.appendChild(area);
+        }
+        var nome = aluno.apelido || aluno.nome || 'Aluno';
+        var corda = (typeof W.ucCordaPessoa === 'function') ? W.ucCordaPessoa(aluno, false) : (aluno.graduacao || 'Não informada');
+        area.innerHTML = '<div style="font-weight:800;color:var(--primary-green);margin-bottom:5px;">Currículo individual vinculado ao seu cadastro</div>' +
+          '<p class="mini" style="margin:3px 0;"><b>Aluno:</b> ' + (W.esc ? W.esc(nome) : String(nome)) + '</p>' +
+          '<p class="mini" style="margin:3px 0;"><b>Graduação:</b> ' + (W.esc ? W.esc(corda) : String(corda)) + '</p>' +
+          '<p class="mini" style="margin:3px 0 8px;">O currículo consulta os registros existentes de presença, avaliações, graduações, eventos e certificados deste cadastro.</p>' +
+          '<button type="button" class="btn btn-gold" style="width:100%;" onclick="ucAbrirCurriculoAluno()"><i class="fas fa-book-open"></i> Visualizar currículo completo</button>';
+      } catch (e) {
+        console.warn('[UC currículo aluno] Falha ao preparar o acesso visual.', e);
+      }
+      return resultado;
+    };
+    renderAtualizado.__ucAcessoVisivel20261130 = true;
+    W.renderCurriculoAluno = renderAtualizado;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      try { if (typeof W.renderCurriculoAluno === 'function' && typeof W.alunoLogado === 'function' && W.alunoLogado()) W.renderCurriculoAluno(); } catch (e) {}
+    }, { once: true });
+  }
+})(window);
+</script>
+
+
+<!-- UC_CURRICULO_LISTA_SEMANAL_ALUNO_E_FORMACAO_20261130 -->
+<script>
+(function (W) {
+  'use strict';
+  if (W.__ucCurriculoListaSemanal20261130) return;
+  W.__ucCurriculoListaSemanal20261130 = true;
+
+  function el(id) { return document.getElementById(id); }
+  function lista(col) { try { return W.DB && W.DB.listar(col) || []; } catch (e) { return []; } }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function dataISO(v) {
+    if (!v) return '';
+    var s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function dataBR(v) { var s = dataISO(v); return s ? s.split('-').reverse().join('/') : '—'; }
+  function segundaISO() {
+    try { if (typeof W.trSegunda === 'function') return W.trSegunda(typeof W.dataLocalISO === 'function' ? W.dataLocalISO() : dataISO(new Date())); } catch (e) {}
+    var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7));
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function somarDias(iso, n) { var d = new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function pertenceAoAluno(item, aluno) {
+    if (!item || !aluno) return false;
+    if (item.alunoId) return String(item.alunoId) === String(aluno.id);
+    var nome = String(aluno.nome || '').trim().toLocaleLowerCase('pt-BR');
+    var apelido = String(aluno.apelido || '').trim().toLocaleLowerCase('pt-BR');
+    var n = String(item.alunoNome || item.nomeAluno || '').trim().toLocaleLowerCase('pt-BR');
+    return !!n && (n === nome || (apelido && n === apelido));
+  }
+  function dataItem(x) { return dataISO(x && (x.data || x.criadoEm || x.inicioEm || x.fimEm)); }
+  function linha(tipo, titulo, detalhe, data, status) {
+    return { tipo: tipo, titulo: titulo || tipo, detalhe: detalhe || '', data: data || '', status: status || '' };
+  }
+  function registrosCurriculo(aluno) {
+    var out = [];
+    lista('presencas').filter(function (p) { return pertenceAoAluno(p, aluno) && p.status !== 'rejeitado'; }).forEach(function (p) {
+      var treino = Array.isArray(p.treinoItens) ? p.treinoItens.map(function (i) { return (i.nome || i.cat || 'Treino') + (Number(i.min) > 0 ? ' (' + Number(i.min) + ' min)' : ''); }).join(', ') : '';
+      var det = [p.aulaDoDia || '', p.poloNome || '', treino].filter(Boolean).join(' · ');
+      out.push(linha('Treino / presença', p.aulaDoDia || 'Participação em aula', det || 'Registro de presença', dataItem(p), p.status === 'aprovado' ? 'Confirmada' : 'Aguardando validação'));
+    });
+    lista('eventos').filter(function (e) {
+      return e && e.status !== 'cancelado' && Array.isArray(e.alunos) && e.alunos.indexOf(aluno.id) >= 0 && e.presentes && e.presentes[aluno.id] === true;
+    }).forEach(function (e) {
+      var nome = String(e.nome || 'Evento');
+      var roda = /roda/i.test(nome) || /roda/i.test(String(e.tipo || ''));
+      out.push(linha(roda ? 'Roda de capoeira' : 'Evento', nome, [e.local || '', e.descricao || 'Participação confirmada'].filter(Boolean).join(' · '), dataItem(e), 'Participou'));
+    });
+    lista('avaliacoes').filter(function (a) { return pertenceAoAluno(a, aluno); }).forEach(function (a) {
+      var nota = '';
+      try { if (typeof W.mediaAvaliacao === 'function') nota = 'Nota: ' + (Math.round(W.mediaAvaliacao(a)*10)/10) + '/10'; } catch (e) {}
+      var detalhe = [nota, a.desenvolvimento || '', a.observacao || a.observacaoGeral || ''].filter(Boolean).join(' · ');
+      out.push(linha('Avaliação', a.titulo || ('Avaliação semanal ' + (a.semana || '')), detalhe || 'Avaliação registrada', dataItem(a) || String(a.semana || ''), 'Registrada'));
+    });
+    lista('certificados').filter(function (c) { return pertenceAoAluno(c, aluno) && c.status !== 'anulado'; }).forEach(function (c) {
+      out.push(linha('Certificado / conquista', c.titulo || c.evento || c.tipo || 'Certificado', [c.evento || '', c.local || ''].filter(Boolean).join(' · '), dataItem(c), 'Emitido'));
+    });
+
+    var inscricao = lista('formacaoProfessor').filter(function (f) { return f.alunoId === aluno.id && f.status !== 'removido'; })[0];
+    if (inscricao) {
+      lista('aulasFormacao').filter(function (a) { return a.alunoId === aluno.id && a.status !== 'recusada'; }).forEach(function (a) {
+        out.push(linha('Formação de professor', 'Atividade formativa — ' + (Number(a.duracaoMin) || 0) + ' min', a.relatorio || a.resumo || (a.status === 'aprovado' ? 'Atividade aceita pelo professor' : 'Aguardando validação do professor'), dataItem(a), a.status === 'aprovado' ? 'Aceita' : (a.status === 'aberta' ? 'Em andamento' : 'Pendente')));
+      });
+      lista('provasFormacaoProfessor').filter(function (p) { return p.alunoId === aluno.id; }).forEach(function (p) {
+        out.push(linha('Avaliação da formação', 'Prova semanal ' + (p.semana || ''), 'Nota: ' + (p.nota == null ? '—' : Number(p.nota).toFixed(1) + '/10') + ' · ' + (p.acertos || 0) + '/' + (p.total || 0) + ' acertos', dataItem(p) || String(p.semana || ''), 'Realizada'));
+      });
+    }
+    return out.sort(function (a,b) { return String(b.data).localeCompare(String(a.data)) || a.tipo.localeCompare(b.tipo); });
+  }
+  function resumoTreinoSemana(aluno, inicio) {
+    try {
+      if (typeof W.trSemana === 'function') {
+        var s = W.trSemana(aluno, inicio), cats = s.porCat || {}, chaves = Object.keys(cats).sort(function (a,b) { return Number(cats[b])-Number(cats[a]); });
+        var nome = chaves.length ? (typeof W.trNomeCat === 'function' ? W.trNomeCat(chaves[0]) : chaves[0]) : 'Ainda sem categoria registrada';
+        return { aulas: s.aulas || 0, minutos: s.minutos || 0, maisTreinado: nome, minutosCategoria: chaves.length ? Number(cats[chaves[0]]) : 0 };
+      }
+    } catch (e) {}
+    return { aulas: 0, minutos: 0, maisTreinado: 'Sem dados suficientes', minutosCategoria: 0 };
+  }
+  function idSemana(aluno, semana) { return 'curr_' + String(aluno.id) + '_' + String(semana).replace(/[^a-zA-Z0-9_-]/g,'_'); }
+  function renderLista(aluno) {
+    var box = el('boxCurriculoAluno');
+    if (!box || !aluno || !aluno.id || !W.DB) return;
+    var area = el('ucCurriculoListaAluno');
+    if (!area) { area = document.createElement('section'); area.id = 'ucCurriculoListaAluno'; area.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.15));'; box.appendChild(area); }
+
+    var semana = (typeof W.semanaAtualISO === 'function') ? W.semanaAtualISO() : segundaISO();
+    var inicio = segundaISO(), fim = somarDias(inicio,6), resumo = resumoTreinoSemana(aluno,inicio);
+    var atual = W.DB.buscar('curriculoAluno', idSemana(aluno,semana)) || null;
+    var registros = registrosCurriculo(aluno);
+    var daSemana = registros.filter(function (r) { return r.data && r.data >= inicio && r.data <= fim; });
+    var eventosSemana = daSemana.filter(function (r) { return r.tipo === 'Evento' || r.tipo === 'Roda de capoeira'; }).length;
+    var html = '<h3 style="margin:0 0 8px;"><i class="fas fa-book-open"></i> Meu currículo de capoeira</h3>' +
+      '<p class="mini">Currículo individual vinculado ao seu cadastro. Os registros oficiais são atualizados a partir das atividades confirmadas no aplicativo.</p>' +
+      '<div class="aviso-info" style="margin:8px 0;"><b>Resumo da semana · ' + esc(dataBR(inicio)) + ' a ' + esc(dataBR(fim)) + '</b>' +
+      '<div class="grade-3" style="margin-top:7px;">' +
+      '<div class="lista-item"><b>' + resumo.aulas + '</b><div class="mini">Treinos</div></div>' +
+      '<div class="lista-item"><b>' + Math.round(resumo.minutos) + ' min</b><div class="mini">Tempo registrado</div></div>' +
+      '<div class="lista-item"><b>' + eventosSemana + '</b><div class="mini">Rodas e eventos</div></div></div>' +
+      '<p class="mini" style="margin:7px 0 0;"><b>O que mais treinou:</b> ' + esc(resumo.maisTreinado) + (resumo.minutosCategoria ? ' · ' + Math.round(resumo.minutosCategoria) + ' min' : '') + '</p></div>' +
+      '<h4 style="margin:12px 0 6px;">Minha opinião e participação nesta semana</h4>' +
+      '<label class="campo-label" for="ucCurriculoOpiniao">O que achei dos meus treinos / o que quero melhorar</label>' +
+      '<textarea id="ucCurriculoOpiniao" rows="3" maxlength="1500" placeholder="Escreva sua opinião sobre a semana...">' + esc(atual && atual.opiniao || '') + '</textarea>' +
+      '<label class="campo-label" for="ucCurriculoRelato">Minha participação / algo que quero registrar</label>' +
+      '<textarea id="ucCurriculoRelato" rows="3" maxlength="1500" placeholder="Registre uma participação ou conquista pessoal...">' + esc(atual && atual.relato || '') + '</textarea>' +
+      '<button type="button" class="btn btn-gold btn-mini" style="margin-top:7px;" onclick="ucSalvarOpiniaoCurriculoAluno()"><i class="fas fa-save"></i> Salvar / atualizar minha semana</button>' +
+      '<p class="mini">Você pode editar seus relatos e opiniões. Presenças, avaliações, eventos e certificados oficiais permanecem vinculados aos registros confirmados pelo professor.</p>' +
+      '<h4 style="margin:14px 0 6px;">Histórico do currículo</h4>';
+    if (!registros.length && !(atual && (atual.opiniao || atual.relato))) html += '<p class="sem-dados">Seus registros aparecerão aqui conforme você participar dos treinos, rodas, eventos e avaliações.</p>';
+    if (registros.length) {
+      html += registros.map(function (r) {
+        return '<div class="lista-item" style="margin:5px 0;"><div class="linha"><b>' + esc(r.titulo) + '</b><span class="mini">' + esc(dataBR(r.data)) + '</span></div>' +
+          '<div class="mini" style="margin-top:3px;">' + esc(r.tipo) + (r.status ? ' · ' + esc(r.status) : '') + '</div>' +
+          (r.detalhe ? '<div class="mini" style="margin-top:3px;">' + esc(r.detalhe) + '</div>' : '') + '</div>';
+      }).join('');
+    }
+    var anotacoes = lista('curriculoAluno').filter(function (x) { return x.alunoId === aluno.id && x.id !== idSemana(aluno,semana) && (x.opiniao || x.relato); })
+      .sort(function (a,b) { return String(b.semana || '').localeCompare(String(a.semana || '')); });
+    if (anotacoes.length) {
+      html += '<h4 style="margin:12px 0 6px;">Opiniões das semanas anteriores</h4>' + anotacoes.map(function (x) {
+        return '<div class="lista-item"><b>' + esc(x.semana || 'Semana anterior') + '</b>' + (x.opiniao ? '<p class="mini">' + esc(x.opiniao) + '</p>' : '') + (x.relato ? '<p class="mini">' + esc(x.relato) + '</p>' : '') + '</div>';
+      }).join('');
+    }
+    area.innerHTML = html;
+
+    // Atualiza o resumo da semana automaticamente, sem sobrescrever a opinião/relato do aluno.
+    var snapshot = { alunoId: aluno.id, alunoNome: aluno.apelido || aluno.nome || '', semana: semana,
+      inicio: inicio, fim: fim, treinos: resumo.aulas, minutos: resumo.minutos,
+      maisTreinado: resumo.maisTreinado, minutosCategoria: resumo.minutosCategoria,
+      eventosRodas: eventosSemana, atualizadoEm: new Date().toISOString() };
+    try { W.DB.salvar('curriculoAluno', Object.assign({}, atual || {}, snapshot), idSemana(aluno,semana)); } catch (e) { console.warn('[UC currículo] Não foi possível atualizar o resumo semanal.',e); }
+  }
+
+  W.ucSalvarOpiniaoCurriculoAluno = function () {
+    var aluno = typeof W.alunoLogado === 'function' ? W.alunoLogado() : null;
+    if (!aluno || !aluno.id) { if (W.mostrarToast) W.mostrarToast('Entre na sua conta de aluno para editar seu currículo.', 'erro'); return; }
+    var semana = (typeof W.semanaAtualISO === 'function') ? W.semanaAtualISO() : segundaISO();
+    var id = idSemana(aluno,semana), anterior = W.DB.buscar('curriculoAluno',id) || {};
+    var opiniao = (el('ucCurriculoOpiniao') && el('ucCurriculoOpiniao').value || '').trim();
+    var relato = (el('ucCurriculoRelato') && el('ucCurriculoRelato').value || '').trim();
+    var dados = Object.assign({}, anterior, { alunoId:aluno.id, alunoNome:aluno.apelido || aluno.nome || '', semana:semana,
+      opiniao:opiniao, relato:relato, atualizadoEm:new Date().toISOString() });
+    W.DB.salvar('curriculoAluno',dados,id).then(function () {
+      if (W.mostrarToast) W.mostrarToast('Seu currículo desta semana foi atualizado.');
+      renderLista(aluno);
+    }).catch(function () { if (W.mostrarToast) W.mostrarToast('Não foi possível salvar agora. Tente novamente.', 'erro'); });
+  };
+
+  W.ucAbrirCurriculoAluno = function () {
+    var aluno = typeof W.alunoLogado === 'function' ? W.alunoLogado() : null;
+    if (!aluno) { if (W.mostrarToast) W.mostrarToast('Entre na sua conta de aluno para visualizar o currículo.', 'erro'); return; }
+    if (typeof W.renderCurriculoAluno === 'function') W.renderCurriculoAluno();
+    var area = el('ucCurriculoListaAluno') || el('boxCurriculoAluno');
+    if (area && area.scrollIntoView) area.scrollIntoView({ behavior:'smooth', block:'start' });
+  };
+
+  var renderAnterior = W.renderCurriculoAluno;
+  W.renderCurriculoAluno = function () {
+    /* Remove o botão antigo ANTES de redesenhar: antes ele era apagado depois do redesenho e o "Visualizar currículo completo" sumia. */
+    try { var antigo = el('ucCurriculoAlunoAcesso'); if (antigo) antigo.remove(); } catch (e) {}
+    var r = typeof renderAnterior === 'function' ? renderAnterior.apply(this,arguments) : undefined;
+    try {
+      var aluno = typeof W.alunoLogado === 'function' ? W.alunoLogado() : null;
+      if (aluno) renderLista(aluno);
+    } catch (e) { console.warn('[UC currículo] Falha ao renderizar lista.',e); }
+    return r;
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      try { var a = typeof W.alunoLogado === 'function' ? W.alunoLogado() : null; if (a) W.renderCurriculoAluno(); } catch (e) {}
+    }, { once:true });
+  } else {
+    try { var a = typeof W.alunoLogado === 'function' ? W.alunoLogado() : null; if (a) W.renderCurriculoAluno(); } catch (e) {}
+  }
+})(window);
+</script>
+
+<script id="uc-checkin-unico-por-aula">
+/* Um check-in por aluno em cada aula/evento. Aula normal = horário semanal; evento = item de "Eventos" com data e hora (ex.: Roda do Porto, 3º sábado, 17h). */
+(function (g) {
+  if (g.__ucCheckinUnicoAula) return;
+  g.__ucCheckinUnicoAula = true;
+  function minutosHM(hm) { var m = /^(\d{1,2}):(\d{2})/.exec(String(hm || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function listar(c) { try { var r = DB.listar(c); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+  function candidatos(dataISO) {
+    var dia = new Date(String(dataISO || '') + 'T12:00:00').getDay();
+    var lista = [];
+    listar('horarios').forEach(function (h) {
+      if (Number(h.diaSemana) === dia) lista.push({ key: 'aula|' + (h.poloId || '') + '|' + (h.horaInicio || ''), ini: minutosHM(h.horaInicio), fim: minutosHM(h.horaFim), evento: null });
+    });
+    listar('eventos').forEach(function (e) {
+      if (e.status === 'cancelado' || String(e.data || '') !== String(dataISO)) return;
+      lista.push({ key: 'evento|' + e.id, ini: minutosHM(e.hora), fim: null, evento: e.id });
+    });
+    return lista;
+  }
+  function periodoDaData(dataISO) {
+    var c = candidatos(dataISO);
+    if (!c.length) return '';
+    var d = new Date(); var min = d.getHours() * 60 + d.getMinutes();
+    var escolhido = null, melhor = null, dist = 1e9;
+    c.forEach(function (x) {
+      if (x.ini === null) return;
+      var fim = x.fim === null ? x.ini + 120 : x.fim;
+      if (!escolhido && min >= x.ini - 30 && min <= fim + 30) escolhido = x;
+      var dd = Math.abs(x.ini - min); if (dd < dist) { dist = dd; melhor = x; }
+    });
+    escolhido = escolhido || melhor || c[0];
+    return escolhido.key;
+  }
+  function eventoDaData(dataISO, periodo) {
+    var x = candidatos(dataISO).filter(function (c) { return c.key === periodo; })[0];
+    return x ? x.evento : null;
+  }
+  function mesmoAluno(p, aluno) {
+    if (aluno.id && p.alunoId === aluno.id) return true;
+    var n = String(aluno.nome || '').trim().toLowerCase();
+    return !!n && String(p.alunoNome || '').trim().toLowerCase() === n;
+  }
+  /* Só conta como check-in do período atual o registro da mesma aula/evento (registros antigos sem período contam como o dia todo). */
+  var obterBase = g.obterCheckinDoDia;
+  g.obterCheckinDoDia = function (aluno, dataISO) {
+    if (!aluno || typeof aluno !== 'object') return obterBase.apply(this, arguments);
+    var data = dataISO || new Date().toISOString().slice(0, 10);
+    var per = periodoDaData(data);
+    var achado = null;
+    listar('presencas').some(function (p) {
+      if (p.data !== data || p.status === 'rejeitado' || !mesmoAluno(p, aluno)) return false;
+      if (!p.periodoAula || p.periodoAula === per) { achado = p; return true; }
+      return false;
+    });
+    return achado;
+  };
+  var salvarBase = DB.salvar;
+  DB.salvar = function (col, obj, id) {
+    if (col === 'presencas' && !id && obj && obj.alunoId && obj.status !== 'rejeitado') {
+      var dataRef = obj.data || new Date().toISOString().slice(0, 10);
+      var periodo = obj.periodoAula || periodoDaData(dataRef);
+      var ja = listar('presencas').some(function (p) {
+        return p && p.alunoId === obj.alunoId && p.data === dataRef && p.status !== 'rejeitado' && (p.periodoAula || '') === periodo;
+      });
+      if (ja) {
+        if (g.mostrarToast) g.mostrarToast('Você já tem check-in registrado nesta aula/evento.', 'erro');
+        return Promise.reject(new Error('checkin-duplicado-na-aula'));
+      }
+      var ev = eventoDaData(dataRef, periodo);
+      obj = Object.assign({}, obj, { periodoAula: periodo, eventoId: ev || '' });
+    }
+    return salvarBase.call(this, col, obj, id);
+  };
+})(window);
+</script>
+
+
+<!-- UC_PREVIA_CURRICULO_NO_CADASTRO_20261130 -->
+<style id="ucPreviaCurriculoCadastroCSS">
+#ucPreviaCurriculoCadastro{
+  margin:12px 0 8px;
+  padding:12px;
+  border:1px solid var(--gold,#f4c95d);
+  border-radius:12px;
+  background:linear-gradient(135deg,rgba(244,201,93,.08),rgba(32,199,122,.06));
+}
+#ucPreviaCurriculoCadastro h4{
+  margin:0 0 6px;
+  color:var(--gold,#f4c95d);
+  font-size:.88rem;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+#ucPreviaCurriculoCadastro .uc-previa-corpo{
+  background:#081b25;
+  border:1px solid var(--card-border,#28505a);
+  border-radius:10px;
+  padding:10px;
+  margin-top:8px;
+}
+#ucPreviaCurriculoCadastro .uc-previa-id{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+#ucPreviaCurriculoCadastro .uc-previa-avatar{
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#1aa866,#2c8cff);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:1.1rem;color:#fff;flex:none;
+}
+#ucPreviaCurriculoCadastro .uc-previa-sec{
+  margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);
+}
+#ucPreviaCurriculoCadastro .uc-previa-sec b{color:var(--primary-green,#20c77a);font-size:.76rem;}
+#ucPreviaCurriculoCadastro .uc-previa-lista{margin:4px 0 0;padding-left:16px;font-size:.72rem;color:var(--text-sub,#8caab1);}
+#ucPreviaCurriculoCadastro .uc-previa-lista li{margin:2px 0;}
+#ucPreviaCurriculoCadastro .uc-previa-vazio{font-size:.72rem;color:var(--text-sub,#8caab1);font-style:italic;}
+</style>
+<script id="ucPreviaCurriculoCadastroJS">
+/* Prévia do currículo no cadastro do aluno.
+   O currículo pertence ao cadastro principal (mesmo ID/token).
+   A prévia só visualiza os dados digitados — não cria aluno, não grava no banco. */
+(function (W) {
+  'use strict';
+  if (W.__ucPreviaCurriculoCadastro20261130) return;
+  W.__ucPreviaCurriculoCadastro20261130 = true;
+
+  function el(id) { return document.getElementById(id); }
+  function val(id) {
+    var e = el(id);
+    return e ? String(e.value || '').trim() : '';
+  }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function iniciais(nome) {
+    var p = String(nome || '').trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return '?';
+    if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+    return (p[0][0] + p[p.length - 1][0]).toUpperCase();
+  }
+  function labelGrad(v) {
+    if (!v) return 'Ainda não informada';
+    try {
+      if (typeof W.ucCordaPessoa === 'function') {
+        var fake = { graduacao: v, nome: 'Prévia' };
+        var t = W.ucCordaPessoa(fake, false);
+        if (t) return t;
+      }
+    } catch (e) {}
+    return v;
+  }
+
+  function montarHtmlPrevia() {
+    var nome = val('autoCadNome') || 'Seu nome completo';
+    var apelido = val('autoCadApelido') || 'Apelido na capoeira';
+    var grad = val('autoCadGraduacaoSelect');
+    var cat = val('autoCadCategoria') === 'infantil' ? 'Infantil' : 'Adulto';
+    var tempo = val('autoCadTempo');
+    var tipo = val('autoCadTipoAluno') === 'gympass' ? 'Gympass / Wellhub' : 'Matrícula direta';
+    var bairro = val('autoCadBairro');
+    var poloSel = el('autoCadPolo');
+    var poloNome = '';
+    if (poloSel && poloSel.selectedIndex >= 0) {
+      poloNome = (poloSel.options[poloSel.selectedIndex] || {}).text || '';
+      if (/ainda não sei/i.test(poloNome)) poloNome = '';
+    }
+    var temDados = !!(val('autoCadNome') || val('autoCadApelido') || grad);
+
+    return (
+      '<div class="uc-previa-id">' +
+        '<div class="uc-previa-avatar" aria-hidden="true">' + esc(iniciais(apelido !== 'Apelido na capoeira' ? apelido : nome)) + '</div>' +
+        '<div style="min-width:0;flex:1">' +
+          '<div style="font-weight:800;color:#fff;font-size:.9rem;">' + esc(apelido) + '</div>' +
+          '<div class="mini">' + esc(nome) + '</div>' +
+          '<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">' +
+            '<span class="pill pill-ok">' + esc(labelGrad(grad)) + '</span>' +
+            '<span class="pill" style="background:#1a3a4a;color:#d8edf0;">' + esc(cat) + '</span>' +
+            (tempo ? '<span class="pill" style="background:#3a2a10;color:#ffe082;">' + esc(tempo) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="mini" style="margin:0 0 6px;">Esta prévia usa os dados que você está digitando. Ao concluir o cadastro, o currículo fica ligado ao <b>mesmo ID único</b> da carteirinha e do QR — sem segundo cadastro.</p>' +
+      '<div class="uc-previa-sec"><b><i class="fas fa-id-card"></i> Identificação (cadastro principal)</b>' +
+        '<ul class="uc-previa-lista">' +
+          '<li>Nome e apelido vinculados ao cadastro</li>' +
+          '<li>Graduação atual: <b style="color:#d8edf0">' + esc(labelGrad(grad)) + '</b></li>' +
+          '<li>Tipo de aluno: ' + esc(tipo) + (poloNome ? ' · Polo: ' + esc(poloNome) : '') + (bairro ? ' · ' + esc(bairro) : '') + '</li>' +
+          '<li>ID / Token e QR serão gerados só depois de concluir o cadastro</li>' +
+        '</ul></div>' +
+      '<div class="uc-previa-sec"><b><i class="fas fa-book-open"></i> MEU CURRÍCULO (após o cadastro)</b>' +
+        (temDados
+          ? '<ul class="uc-previa-lista">' +
+              '<li>Histórico de graduações e batizados</li>' +
+              '<li>Participação em treinos, rodas e eventos</li>' +
+              '<li>Atividades e projetos da academia</li>' +
+              '<li>Avaliações, certificados e trajetória</li>' +
+              '<li>Atualização semanal automática + opinião do aluno</li>' +
+            '</ul>' +
+            '<p class="uc-previa-vazio" style="margin-top:6px;">No início o histórico estará vazio. Cada presença, evento e avaliação confirmados entram no currículo sem apagar o que já existir.</p>'
+          : '<p class="uc-previa-vazio">Preencha nome, apelido e corda acima para ver a prévia do seu currículo.</p>') +
+      '</div>'
+    );
+  }
+
+  function garantirCaixa() {
+    var card = el('cardAlunoPrimeiroCadastro');
+    if (!card) return null;
+    var box = el('ucPreviaCurriculoCadastro');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'ucPreviaCurriculoCadastro';
+    box.innerHTML =
+      '<h4><i class="fas fa-book-open"></i> Prévia do currículo</h4>' +
+      '<p class="mini" style="margin:0 0 4px;">O currículo faz parte do seu cadastro principal. Veja como ele ficará antes de concluir.</p>' +
+      '<div class="uc-previa-corpo" id="ucPreviaCurriculoCorpo"></div>' +
+      '<button type="button" class="btn btn-secondary btn-mini" style="margin-top:8px;width:100%;" id="ucBtnAtualizarPreviaCurriculo">' +
+        '<i class="fas fa-sync-alt"></i> Atualizar prévia com os dados do formulário</button>';
+    var btn = card.querySelector('button[onclick*="cadastrarAlunoNuvem"]');
+    if (btn && btn.parentNode) btn.parentNode.insertBefore(box, btn);
+    else card.appendChild(box);
+    var b = el('ucBtnAtualizarPreviaCurriculo');
+    if (b) b.addEventListener('click', atualizarPrevia);
+    return box;
+  }
+
+  function atualizarPrevia() {
+    garantirCaixa();
+    var corpo = el('ucPreviaCurriculoCorpo');
+    if (!corpo) return;
+    corpo.innerHTML = montarHtmlPrevia();
+  }
+
+  W.ucAtualizarPreviaCurriculoCadastro = atualizarPrevia;
+
+  function amarrarCampos() {
+    var card = el('cardAlunoPrimeiroCadastro');
+    if (!card) return;
+    garantirCaixa();
+    atualizarPrevia();
+    var ids = ['autoCadNome', 'autoCadApelido', 'autoCadGraduacaoSelect', 'autoCadCategoria', 'autoCadTempo', 'autoCadTipoAluno', 'autoCadBairro', 'autoCadPolo', 'autoCadEmail', 'autoCadNasc'];
+    ids.forEach(function (id) {
+      var e = el(id);
+      if (!e || e.__ucPreviaLis) return;
+      e.__ucPreviaLis = 1;
+      e.addEventListener('input', atualizarPrevia);
+      e.addEventListener('change', atualizarPrevia);
+    });
+    if (!card.__ucPreviaBind) {
+      card.__ucPreviaBind = 1;
+      card.addEventListener('input', function (ev) {
+        if (ev.target && /^autoCad/.test(ev.target.id || '')) atualizarPrevia();
+      });
+      card.addEventListener('change', function (ev) {
+        if (ev.target && /^autoCad/.test(ev.target.id || '')) atualizarPrevia();
+      });
+    }
+  }
+
+  var baseToggle = W.toggleAutoCadastroAluno;
+  if (typeof baseToggle === 'function' && !baseToggle.__ucPreviaCurriculo) {
+    W.toggleAutoCadastroAluno = function (mostrar) {
+      var r = baseToggle.apply(this, arguments);
+      try {
+        if (mostrar) {
+          setTimeout(function () {
+            amarrarCampos();
+            atualizarPrevia();
+          }, 80);
+        }
+      } catch (e) { console.warn('[UC prévia currículo]', e); }
+      return r;
+    };
+    W.toggleAutoCadastroAluno.__ucPreviaCurriculo = true;
+  }
+
+  setInterval(function () {
+    var card = el('cardAlunoPrimeiroCadastro');
+    if (card && card.style.display !== 'none') {
+      try { amarrarCampos(); } catch (e) {}
+    }
+  }, 1500);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      var card = el('cardAlunoPrimeiroCadastro');
+      if (card && card.style.display !== 'none') amarrarCampos();
+    }, { once: true });
+  }
+})(window);
+</script>
+
+<script id="uc-curriculo-na-carteirinha">
+/* Currículo aparece dentro da carteirinha do aluno (logo abaixo do cartão), com biografia editável salva no próprio cadastro. Usa o mesmo currículo da aba Aluno. */
+(function (g) {
+  if (g.__ucCurriculoCarteirinha) return;
+  g.__ucCurriculoCarteirinha = true;
+  g.ucCarteirinhaCurriculoInline = function (a) {
+    if (!a || !a.id) return '';
+    var cv = typeof g.htmlCVAluno === 'function' ? g.htmlCVAluno(a, '') : '';
+    return '<div class="card" id="ucCartCurriculo" style="margin:12px 0;border:2px solid #20c77a;">' +
+      '<h3 style="margin:0 0 8px;color:#20c77a;font-size:1rem;"><i class="fas fa-book-open"></i> Meu Currículo</h3>' +
+      cv +
+      '<div class="uc-cv-sec"><h4>Biografia</h4>' +
+        '<textarea id="ucCartBio" rows="4" maxlength="1500" placeholder="Escreva sua trajetória na capoeira, motivações e vivências no grupo...">' + esc(a.biografia || '') + '</textarea>' +
+        '<button type="button" class="btn btn-gold btn-mini" style="margin-top:6px;" onclick="ucSalvarBioCarteirinha()"><i class="fas fa-save"></i> Salvar biografia</button>' +
+        '<p class="mini" id="ucCartBioMsg" style="margin:4px 0 0;"></p>' +
+      '</div>' +
+    '</div>';
+  };
+  g.ucSalvarBioCarteirinha = function () {
+    var a = typeof g.alunoLogado === 'function' ? g.alunoLogado() : null;
+    if (!a || !a.id) { if (g.mostrarToast) g.mostrarToast('Entre na sua conta de aluno para salvar a biografia.', 'erro'); return; }
+    var campo = document.getElementById('ucCartBio');
+    var texto = campo ? String(campo.value || '').trim() : '';
+    g.DB.salvar('alunos', { biografia: texto, biografiaAtualizadaEm: new Date().toISOString() }, a.id).then(function () {
+      if (g.mostrarToast) g.mostrarToast('Biografia salva no seu currículo.');
+      var m = document.getElementById('ucCartBioMsg'); if (m) m.textContent = 'Salvo agora.';
+    }).catch(function () {
+      if (g.mostrarToast) g.mostrarToast('Não foi possível salvar a biografia. Tente de novo.', 'erro');
+    });
+  };
+})(window);
+</script>
+<script id="uc-historia-curriculo">
+/* Currículo gerado automaticamente das atividades do aluno (aulas, rodas, eventos, apresentações, certificados),
+   com a história do aluno em texto e o bloco institucional (Centro Pequena África, Grupo UCRB, Mestre Antônio).
+   Vale para a carteirinha digital, a PVC e a leitura do QR/NFC, pois todas usam htmlCVAluno. */
+(function (g) {
+  if (g.__ucHistoriaCurriculo) return;
+  g.__ucHistoriaCurriculo = true;
+  var baseCV = g.htmlCVAluno;
+  if (typeof baseCV !== 'function') return;
+
+  var INSTITUCIONAL = [
+    { titulo: 'Centro de Cultura e Pesquisa de Capoeira na Pequena África',
+      texto: 'Sediado no coração da Zona Portuária do Rio de Janeiro — território histórico que abrange os bairros da Saúde, Gamboa e Santo Cristo, marcado pelo Cais do Valongo e pela Pedra do Sal —, o Centro de Cultura e Pesquisa de Capoeira na Pequena África atua como um espaço vivo de preservação da memória afro-brasileira, educação patrimonial e inclusão social. O centro promove a pesquisa, a musicalidade, a corporeidade e o resgate histórico da capoeiragem carioca, integrando jovens, adultos e visitantes por meio do pilar "Escola, Lar e Capoeira", conectando a ancestralidade da Pequena África às novas gerações.' },
+    { titulo: 'Grupo Universo Capoeira (UCRB)',
+      texto: 'A Associação Cultural e Desportiva de Capoeira Universo Raízes do Brasil (Grupo Universo Capoeira — UCRB) nasceu com o propósito de difundir a capoeira como ferramenta de transformação social, disciplina, arte e esporte. Alicerçado em linhagens tradicionais da capoeira carioca e fluminense, o grupo desenvolve projetos pedagógicos, jogos internos, batizados, trocas de cordas e oficinas culturais, mantendo núcleos ativos no estado do Rio de Janeiro, incluindo a filial Pequena África.' },
+    { titulo: 'Mestre Antônio Capoeira',
+      texto: 'Fundador e coordenador geral do Grupo Universo Capoeira (UCRB), Mestre Antônio Luiz (Mestre Antônio Capoeira) dedica sua trajetória à formação humana e técnica de capoeiristas, unindo o respeito aos fundamentos tradicionais da roda à pedagogia contemporânea. Sob sua orientação, o grupo consolidou uma metodologia que valoriza o rigor técnico, os instrumentos, os cantos e o compromisso ético e comunitário de seus professores, instrutores e alunos.' }
+  ];
+
+  function lst(c) { try { var r = g.DB.listar(c); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+  function nrm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+  function dataBR(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ehDoAluno(r, a) { return (a.id && r.alunoId === a.id) || (a.nome && nrm(r.alunoNome) === nrm(a.nome)); }
+
+  function atividades(a) {
+    var itens = [], eventosVistos = {}, presEvento = [];
+    var eventos = lst('eventos');
+    lst('presencas').forEach(function (p) {
+      if (p.status !== 'aprovado' || !ehDoAluno(p, a)) return;
+      if (p.eventoId) { presEvento.push(p); return; }
+      itens.push({ data: p.data, tipo: 'Aula', titulo: p.poloNome || 'Treino', kind: 'aula' });
+    });
+    eventos.forEach(function (e) {
+      if (e.status === 'cancelado' || !e.presentes || !e.presentes[a.id]) return;
+      eventosVistos[e.id] = true;
+      var apres = /apresent/i.test(e.nome || '');
+      itens.push({ data: e.data, tipo: apres ? 'Apresentação' : 'Roda / Evento', titulo: e.nome || 'Evento', kind: apres ? 'apres' : 'roda' });
+    });
+    presEvento.forEach(function (p) {
+      if (eventosVistos[p.eventoId]) return;
+      eventosVistos[p.eventoId] = true;
+      var ev = eventos.filter(function (e) { return e.id === p.eventoId; })[0];
+      var nome = ev && ev.nome ? ev.nome : 'Evento';
+      var apres = /apresent/i.test(nome);
+      itens.push({ data: p.data, tipo: apres ? 'Apresentação' : 'Roda / Evento', titulo: nome, kind: apres ? 'apres' : 'roda' });
+    });
+    var chaves = {};
+    itens.forEach(function (i) { chaves[i.data + '|' + nrm(i.titulo)] = true; });
+    lst('certificados').forEach(function (c) {
+      if (c.status === 'anulado' || !ehDoAluno(c, a)) return;
+      var titulo = c.evento || c.titulo || 'Certificado';
+      if (chaves[c.data + '|' + nrm(titulo)]) return;
+      itens.push({ data: c.data, tipo: 'Certificado', titulo: titulo, kind: 'cert' });
+    });
+    itens.sort(function (x, y) { return String(x.data || '').localeCompare(String(y.data || '')); });
+    return itens;
+  }
+
+  function formacaoBloco(a) {
+    var insc = lst('formacaoProfessor').filter(function (f) { return f.alunoId === a.id && f.status !== 'removido'; })
+      .sort(function (x, y) { return String(y.criadoEm || '').localeCompare(String(x.criadoEm || '')); })[0] || null;
+    var inf = lst('formacaoInfantil').filter(function (f) { return ehDoAluno(f, a) && f.status === 'aprovado'; })[0] || null;
+    var horas = 0, sessoes = 0;
+    lst('checkinsFormacao').forEach(function (c) {
+      if (c.status !== 'aprovado' || !ehDoAluno(c, a)) return;
+      sessoes++; var h = Number(c.horas); if (isFinite(h) && h > 0) horas += h;
+    });
+    if (!insc && !inf && !sessoes) return '';
+    var apto = !!(insc && (insc.status === 'concluida' || insc.aptoMinistrarAulas === true));
+    var emCurso = !!((insc && insc.status === 'aprovado') || inf || sessoes);
+    if (!apto && !emCurso) return '';
+    return '<div class="uc-cv-sec"><h4>Formação de Professor</h4>' +
+      '<div style="margin:0 0 6px;">' + (apto
+        ? '<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(32,199,122,.18);border:1px solid #20c77a;color:#20c77a;font-weight:800;font-size:.74rem;">✓ APTO A MINISTRAR AULAS</span>'
+        : '<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(244,201,93,.14);border:1px solid #f4c95d;color:#f4c95d;font-weight:800;font-size:.74rem;">EM FORMAÇÃO · AULA SOB SUPERVISÃO</span>') + '</div>' +
+      '<div class="mini"><b>Carga horária de formação:</b> ' + (horas ? horas + 'h' : 'em registro') + ' · <b>Sessões registradas:</b> ' + sessoes + '</div>' +
+      '</div>';
+  }
+
+  function historiaCurriculo(a, sub) {
+    var priv = Object.assign({ nomeCompleto: true, totalPresencas: true, tempoTreino: true, graduacao: true }, (a.privacidadeScan && typeof a.privacidadeScan === 'object') ? a.privacidadeScan : {});
+    var nome = priv.nomeCompleto ? (a.nomeCompleto || a.nome || a.apelido || 'O aluno') : (a.apelido || 'O aluno');
+    var itens = atividades(a);
+    var cont = { aula: 0, roda: 0, apres: 0, cert: 0 };
+    itens.forEach(function (i) { cont[i.kind] = (cont[i.kind] || 0) + 1; });
+    var rodas = cont.roda + cont.apres;
+    var primeira = itens.length ? dataBR(itens[0].data) : '';
+    var ultima = itens.length ? dataBR(itens[itens.length - 1].data) : '';
+    var corda = (typeof g.ucCordaPessoa === 'function') ? g.ucCordaPessoa(a, false) : (a.graduacao || '');
+    var tempo = a.tempoTreino ? a.tempoTreino : '';
+
+    var frases = [];
+    frases.push(esc2(nome) + ' treina capoeira no Grupo Universo Capoeira' + (tempo && priv.tempoTreino ? ' há ' + esc2(tempo) : '') + (corda && priv.graduacao ? ', atualmente na ' + esc2(corda) : '') + '.');
+    var partes = [];
+    if (priv.totalPresencas) {
+      if (cont.aula) partes.push(cont.aula + (cont.aula === 1 ? ' aula confirmada' : ' aulas confirmadas'));
+      if (cont.roda) partes.push(cont.roda + (cont.roda === 1 ? ' roda ou evento' : ' rodas e eventos'));
+      if (cont.apres) partes.push(cont.apres + (cont.apres === 1 ? ' apresentação' : ' apresentações'));
+      if (cont.cert) partes.push(cont.cert + (cont.cert === 1 ? ' certificado' : ' certificados'));
+      if (partes.length) frases.push('Até hoje registrou ' + partes.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.');
+    }
+    if (primeira && priv.totalPresencas) frases.push('Primeiro registro em ' + primeira + (ultima && ultima !== primeira ? ' e participação mais recente em ' + ultima : '') + '.');
+    var bio = String(a.biografia || '').trim();
+
+    var h = '<div class="uc-cv-wrap uc-historia-aluno" style="border-color:#20c77a;">' +
+      '<div style="font-size:.66rem;color:#20c77a;font-weight:800;margin-bottom:6px;">A HISTÓRIA DO ALUNO · GERADA DAS ATIVIDADES REGISTRADAS</div>' +
+      (sub ? '<div class="mini" style="margin-bottom:6px;">' + esc2(sub) + '</div>' : '') +
+      frases.map(function (f) { return '<p style="margin:0 0 6px;line-height:1.5;">' + f + '</p>'; }).join('') +
+      formacaoBloco(a) +
+      (bio ? '<div class="uc-cv-sec"><h4>Na palavra do aluno</h4><p style="margin:0;line-height:1.5;white-space:pre-wrap;">' + esc2(bio) + '</p></div>' : '') +
+      (itens.length ? '<div class="uc-cv-sec"><h4>Caminho percorrido</h4>' +
+        itens.slice(-12).map(function (i) {
+          var icone = i.kind === 'apres' ? '🎭' : i.kind === 'roda' ? '🥁' : i.kind === 'cert' ? '🏅' : '🥋';
+          return '<div class="uc-cv-item">' + icone + ' <b>' + esc2(i.titulo) + '</b> · ' + esc2(i.tipo) + ' · ' + esc2(dataBR(i.data)) + '</div>';
+        }).join('') + '</div>' : '') +
+      '</div>';
+    return h;
+  }
+
+  function institucional() {
+    return '<div class="uc-cv-wrap" style="margin-top:12px;border-color:#f4c95d;">' +
+      '<div style="font-size:.66rem;color:#f4c95d;font-weight:800;margin-bottom:8px;">NA HISTÓRIA DO UNIVERSO CAPOEIRA</div>' +
+      INSTITUCIONAL.map(function (b) {
+        return '<div class="uc-cv-sec"><h4>' + esc2(b.titulo) + '</h4><p style="margin:0;line-height:1.5;">' + esc2(b.texto) + '</p></div>';
+      }).join('') + '</div>';
+  }
+
+  /* QR/NFC do aluno (físico ou virtual):
+     - professor logado neste aparelho -> check-in do aluno (mesmo fluxo do leitor do professor);
+     - qualquer outro celular -> currículo do aluno. */
+  g.ucScanTokenDecidir = function (tk) {
+    if (!tk) return;
+    var t0 = Date.now();
+    var timer = setInterval(function () {
+      var prof = !!g.sessaoEquipe;
+      var lista = (g.DB && g.DB.listar) ? (g.DB.listar('alunos') || []) : [];
+      var achou = lista.some(function (a) { return a.tokenPerfil === tk; });
+      var espera = Date.now() - t0;
+      if (prof && achou) { clearInterval(timer); g.ucProfCheckinCodigo('?tk=' + tk); return; }
+      if ((!prof && espera > 4000) || (prof && espera > 10000)) { clearInterval(timer); g.ucAbrirPerfilPublico(tk); }
+    }, 300);
+  };
+
+  g.htmlCVAluno = function (a, sub) {
+    var base = baseCV.apply(this, arguments);
+    if (!a || !a.id) return base;
+    var historia = '';
+    try { historia = historiaCurriculo(a, ''); } catch (e) { console.warn('[UC história do currículo]', e); }
+    return historia + base + institucional();
+  };
+  g.ucHistoriaCurriculo = historiaCurriculo;
+})(window);
 </script>
 </body>
 </html>
