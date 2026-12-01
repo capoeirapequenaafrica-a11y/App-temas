@@ -3,6 +3,75 @@
 <!-- TEIA: mapa do aplicativo em teia/teia.json (abas, funcoes e ids com linha). Localize tudo por la antes de editar; nao reler o arquivo inteiro. Remocoes devem ser registradas em removidos_jogos. -->
 
 <head>
+<script id="guardiaoPrioridades">
+/* Guardião de prioridades — Universo Capoeira
+   Roda ANTES de qualquer outro script.
+   P1/P2 (check-in, avaliação, formação, carteirinha, proteção, sincronização, notificações) não são limitados.
+   Demais rotinas: temporizadores no mínimo a cada 60 s (e pausam com a aba oculta);
+   observadores agrupam mudanças e reagem após 1,5 s de silêncio;
+   escrita de HTML idêntica ao conteúdo atual é ignorada (não redesenha). */
+(function () {
+  var PRIO = /check-?in|ckin|nfc|qr|leitor|avalia|formac|formaç|carteir|identidade|lockdown|checar|protec|vigia|fila|sincron|sess[aã]o|notif|toast|escutar|onSnapshot|DB\.|avisar|tocarSom/i;
+
+  /* 1. escrita idêntica não redesenha */
+  try {
+    var desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    if (desc && desc.set && desc.get) {
+      Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: true, enumerable: desc.enumerable,
+        get: desc.get,
+        set: function (v) {
+          var txt = String(v);
+          if (this.__ucTxt === txt && this.__ucNos === this.childNodes.length) return;
+          this.__ucTxt = txt; this.__ucNos = null;
+          desc.set.call(this, v);
+          this.__ucNos = this.childNodes.length;
+        }
+      });
+    }
+  } catch (e) {}
+
+  /* 2. temporizadores não prioritários: no mínimo 60 s; pausam com a aba oculta */
+  try {
+    var siNativo = window.setInterval;
+    window.setInterval = function (fn, ms) {
+      var extra = Array.prototype.slice.call(arguments, 2);
+      var src = typeof fn === 'function' ? fn.toString() : String(fn);
+      var prio = PRIO.test(src);
+      var alvo = fn;
+      if (!prio && typeof fn === 'function') {
+        alvo = function () { if (document.hidden) return; return fn.apply(this, arguments); };
+        if (!(ms >= 60000)) ms = 60000;
+      }
+      return siNativo.apply(window, [alvo, ms].concat(extra));
+    };
+  } catch (e) {}
+
+  /* 3. observadores não prioritários: agrupam mudanças e reagem após 1,5 s de silêncio */
+  try {
+    var MONativo = window.MutationObserver;
+    if (MONativo) {
+      window.MutationObserver = function (cb) {
+        var src = typeof cb === 'function' ? cb.toString() : '';
+        if (PRIO.test(src)) return new MONativo(cb);
+        var fila = [], timer = null, obs = null;
+        obs = new MONativo(function (muts, o) {
+          fila = fila.concat(muts);
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            var lote = fila; fila = [];
+            try { cb(lote, obs); } catch (e) {}
+          }, 1500);
+        });
+        return obs;
+      };
+      window.MutationObserver.prototype = MONativo.prototype;
+    }
+  } catch (e) {}
+})();
+
+</script>
+
 <meta charset="UTF-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -179,7 +248,7 @@ img.app-logo-img[src]:not([src=""]) { display: block; }
 }
 .tabs button:active { transform: scale(0.96); }
 .tab-content {
-  animation: abaFadeIn 0.28s ease;
+  animation: none;
 }
 @keyframes abaFadeIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -218,7 +287,7 @@ img.app-logo-img[src]:not([src=""]) { display: block; }
   0%, 100% { box-shadow: 0 0 0 rgba(var(--cor-brilho, 255,193,7), 0); }
   50% { box-shadow: 0 0 16px rgba(var(--cor-brilho, 255,193,7), 0.55); }
 }
-.card-destaque { animation: brilhoBordaDestaque 3s ease-in-out infinite; }
+.card-destaque { animation: none; }
 .card-destaque.brilho-azul { --cor-brilho: 0,210,255; }
 .card-destaque.brilho-verde { --cor-brilho: 0,230,118; }
 @media (prefers-reduced-motion: reduce) { .card-destaque { animation: none; } }
@@ -480,7 +549,7 @@ footer a { color: var(--accent-blue); }
   box-shadow: 0 4px 14px rgba(0,0,0,0.35);
   z-index: 9499;
   cursor: pointer;
-  animation: dicaAssistentePulso 1.6s ease-in-out infinite;
+  animation: none;
 }
 .dica-assistente-bolha::after {
   content: '';
@@ -833,7 +902,12 @@ button.uc-btn-invalido{opacity:.55;pointer-events:none;filter:grayscale(.2);}
       <button type="button" onclick="abrirAba('tab3')"><i class="fas fa-user"></i>Painel do aluno</button>
     </div>
     <p class="uc-lema-banner" role="note">A equipe é mais importante que o indivíduo</p>
-    <div id="ucMuralDuo" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;">
+    <div class="card" id="ucMelhoresNotas" style="border:1px solid var(--gold);margin:14px 0;min-height:150px;">
+      <h3><i class="fas fa-medal" style="color:var(--gold);"></i> Melhores notas</h3>
+      <p class="mini" style="margin-bottom:8px;">Média das avaliações de cada aluno.</p>
+      <div id="ucMelhoresNotasLista"></div>
+    </div>
+<div id="ucMuralDuo" style="display:none !important;">
 <div class="card" style="margin:0;"><div class="uc-eyebrow" style="font-size:.7rem;">Mural</div><h3 style="margin:4px 0;">Juntos na roda</h3><p class="mini">Respeito, presença e aprendizado a cada encontro.</p></div>
 <div class="card" style="margin:0;"><div class="uc-eyebrow" style="font-size:.7rem;">Pergunta da semana</div><h3 style="margin:4px 0;">Qual é o seu toque favorito?</h3><p class="mini">Converse com a turma no próximo encontro.</p></div>
 </div>
@@ -858,7 +932,7 @@ button.uc-btn-invalido{opacity:.55;pointer-events:none;filter:grayscale(.2);}
       <p id="txtJaConfirmouHoje" style="display:none; font-size:0.75rem; color:var(--primary-green); margin-top:6px;"><i class="fas fa-check-circle"></i> Presença confirmada para hoje!</p>
     </div>
 
-    <div class="card fechado" style="border:1px solid #e6683c;">
+    <div class="card fechado" style="display:none !important;border:1px solid #e6683c;">
       <h3 style="color:#f09433;"><i class="fab fa-instagram"></i> Instagram da Academia</h3>
       <p style="font-size:0.72rem; color:var(--text-sub); margin-bottom:8px;">Acompanhe as fotos, vídeos e novidades no nosso perfil oficial:</p>
       <p style="font-size:0.8rem; font-weight:bold; color:#fff; margin-bottom:8px;" id="handleInstagramAcademiaTxt">@capoeiranapequenaafrica</p>
@@ -880,22 +954,27 @@ button.uc-btn-invalido{opacity:.55;pointer-events:none;filter:grayscale(.2);}
     </div>
 
 
-    <div class="aviso-formacao-remunerada" id="avisoFormacaoRemunerada" role="note">
+    <div class="card" id="ucDestaquesAlunos" style="border:1px solid var(--primary-green);min-height:150px;">
+      <h3><i class="fas fa-star" style="color:var(--gold);"></i> Alunos destaque</h3>
+      <p class="mini" style="margin-bottom:8px;">Mais presentes nos últimos 30 dias.</p>
+      <div id="ucDestaquesLista"></div>
+    </div>
+    <div class="aviso-formacao-remunerada" id="avisoFormacaoRemunerada" role="note" style="display:none !important;">
       <span class="aviso-icone">⚠️</span>
       <span><b>Aviso ao aluno:</b> a formação de alunos é uma etapa de aprendizado. <b>Depois de formado, o trabalho de dar aula passa a ser remunerado.</b></span>
     </div>
-    <div class="card fechado" id="cardRelatoriosFormacao" style="border:1px solid var(--gold);">
+    <div class="card fechado" id="cardRelatoriosFormacao" style="display:none !important;border:1px solid var(--gold);">
       <h3 style="color:var(--gold);"><i class="fas fa-book-open"></i> Formação de Professor — meus relatórios</h3>
       <div id="boxRelatoriosFormacao"></div>
     </div>
-    <div class="card fechado" id="cardFormacaoInfantil" style="border:1px solid var(--gold);">
+    <div class="card fechado" id="cardFormacaoInfantil" style="display:none !important;border:1px solid var(--gold);">
       <h3 style="color:var(--gold);"><i class="fas fa-chalkboard-teacher"></i> Formação — Dar aula de Capoeira para Crianças</h3>
       <p class="mini" style="margin-bottom:8px;">Aluno já cadastrado usa o <b>mesmo login</b> da aba Aluno. Ao ser aprovado, aparece um ícone especial no check-in e no painel.</p>
       <div id="boxFormacaoInfantilUI"></div>
       <div id="boxMinhaInscricaoFormacao" style="margin-top:8px;"></div>
     </div>
 
-    <div class="card fechado">
+    <div class="card fechado" style="display:none !important;">
       <h3><i class="fas fa-comments"></i> Mural &amp; Bate-Papo da Academia</h3>
       <div id="chatMessages" style="max-height:160px; overflow-y:auto; margin-bottom:6px; font-size:0.75rem;"></div>
       <div style="display:flex; gap:4px; align-items:center;">
@@ -913,7 +992,7 @@ button.uc-btn-invalido{opacity:.55;pointer-events:none;filter:grayscale(.2);}
     <div id="boxProfessorNaAulaCheckin"></div>
     <div id="boxGympassCheckin"></div>
 
-    <div class="card">
+    <div class="card" id="cardCheckinLocalRegistrado" style="display:none" aria-hidden="true">
       <h3><i class="fas fa-building"></i> Check-in em Local Registrado</h3>
       <div id="horarioAulaHojeBox" style="font-size:0.75rem; background:#081217; border:1px solid var(--card-border); border-radius:8px; padding:6px 8px; margin-bottom:8px;">
         <i class="fas fa-clock"></i> Carregando horário da aula de hoje...
@@ -1351,7 +1430,7 @@ var EQUIPE_PAPEIS = [
   { id: 'dev', nome: 'Dev / Suporte' }
 ];
 
-var COLECOES = ['agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'curriculoAluno', 'metasAluno', 'fotosTreino', 'chatAlunos'];
+var COLECOES = ['avaliacoesAulas', 'agendaAulas', 'agendaAlunos', 'planosMelhoria', 'controleAutomacao', 'relatoriosAcoes', 'avaliacoesSemanaisAuto', 'notificacoesProfessor', 'alunos', 'aulasRemuneradas', 'polos', 'horarios', 'presencas', 'avaliacoes', 'avisos', 'mural', 'certificados', 'equipe', 'config', 'logs', 'solicitacoes', 'testesConhecimento', 'mensagensPrivadas', 'checkinsProfessor', 'atividadeAluno', 'bioCredenciais', 'feedbacksAula', 'perguntasSemana', 'respostasPergunta', 'leiturasAvisos', 'pontosJogos', 'professorPresenca', 'formacaoInfantil', 'formacaoProfessor', 'aulasFormacao', 'aulasConteudo', 'desafiosJogos', 'progressoJogos', 'avaliacoesSemanaisTurma', 'notasAvaliacoesSemanais', 'planosAula', 'semanasAluno', 'boletins', 'avaliacoesSemestrais', 'agendamentos', 'pedidosResetSenha', 'advertencias', 'avaliacoesBimestrais', 'desafiosSemanais', 'errosApp', 'acessosAluno', 'justificativasFalta', 'testesDandaraJogos', 'desafiosDandara', 'contasTeste', 'partidasDandara', 'pontosDandara', 'checkinsFormacao', 'provasFormacaoProfessor', 'curriculoAluno', 'metasAluno', 'fotosTreino', 'chatAlunos'];
 
 var CONFIG_PADRAO = {
   tituloApp: 'Universo Capoeira',
@@ -2006,7 +2085,21 @@ function atualizarStatusFirebase() {
    4. SESSÕES
    --------------------------------------------------------------- */
 var sessaoAlunoId = null;
-var sessaoEquipe = null;
+var sessaoEquipe = (function () {
+  /* sessão da equipe guardada no próprio aparelho por 12 h (para ler QR/NFC do aluno sem logar de novo) */
+  try {
+    var r = JSON.parse(localStorage.getItem('uc_sessao_equipe_v1') || 'null');
+    if (r && r.id && r.ate > Date.now()) return { id: r.id, nome: r.nome, papel: r.papel };
+    localStorage.removeItem('uc_sessao_equipe_v1');
+  } catch (e) {}
+  return null;
+})();
+function salvarSessaoEquipe() {
+  try {
+    if (sessaoEquipe) localStorage.setItem('uc_sessao_equipe_v1', JSON.stringify({ id: sessaoEquipe.id, nome: sessaoEquipe.nome, papel: sessaoEquipe.papel, ate: Date.now() + 12 * 60 * 60 * 1000 }));
+    else localStorage.removeItem('uc_sessao_equipe_v1');
+  } catch (e) {}
+}
 var boasVindasNovoAluno = false;
 var sessaoFormacaoProfId = null;
 
@@ -2139,10 +2232,6 @@ function abrirAba(id, btn) {
   var alvo = $(id);
   if (alvo) {
     alvo.classList.add('active');
-    /* reinicia animação de entrada */
-    alvo.style.animation = 'none';
-    void alvo.offsetWidth;
-    alvo.style.animation = '';
   }
   try { atualizarRotuloAba(id); } catch (e) {}
   /* ao trocar de aba, expande a barra se estiver recolhida e o toque veio de um botão */
@@ -2423,7 +2512,7 @@ function autenticarEquipe(papelRequerido) {
       nome: nome, senhaHash: hashSenha(senha), papel: papelSel,
       criadoEm: agoraISO(), ativo: true
     }).then(function (id) {
-      sessaoEquipe = { id: id, nome: nome, papel: papelSel };
+      sessaoEquipe = { id: id, nome: nome, papel: papelSel }; salvarSessaoEquipe();
       registroLog('equipe', 'Primeiro acesso criado: ' + nome + ' (' + papelSel + ')');
       mostrarToast('Acesso criado com sucesso!');
       renderizarAba(abaAtual);
@@ -2443,7 +2532,7 @@ function autenticarEquipe(papelRequerido) {
     mostrarToast('Seu perfil (' + esc(achado.papel) + ') não tem acesso a esta área.', 'erro');
     return;
   }
-  sessaoEquipe = { id: achado.id, nome: achado.nome, papel: achado.papel };
+  sessaoEquipe = { id: achado.id, nome: achado.nome, papel: achado.papel }; salvarSessaoEquipe();
   try { if (window.ucGarantirAvaliacaoAgora) window.ucGarantirAvaliacaoAgora(); } catch (e) {}
   registroLog('equipe', 'Login equipe: ' + achado.nome + ' (' + achado.papel + ')');
   setTimeout(function () { try { ucAvisarPendencias(); } catch (e) {} }, 2500);
@@ -2453,7 +2542,7 @@ function autenticarEquipe(papelRequerido) {
 
 function sairEquipe() {
   try { if (typeof ucPortaoEquipe === 'function') ucPortaoEquipe(false); } catch (ePort) {}
-  sessaoEquipe = null;
+  sessaoEquipe = null; salvarSessaoEquipe();
   renderizarAba(abaAtual);
   mostrarToast('Sessão de equipe encerrada.');
 }
@@ -4878,7 +4967,7 @@ function baixarMeusDados() {
 
 function pillStatusSolicitacao(status) {
   if (status === 'aprovado') return '<span class="pill pill-ok">APROVADO</span>';
-  if (status === 'rejeitado') return '<span class="pill pill-no">RECUSADO</span>';
+  if (status === 'rejeitado') return '';
   if (status === 'realizado') return '<span class="pill pill-info">REALIZADO</span>';
   return '<span class="pill pill-pend">PENDENTE</span>';
 }
@@ -4984,7 +5073,7 @@ function renderAbaProfessor() {
   var alunos = DB.listar('alunos').slice().sort(function (a, b) { return normalizar(a.nome).localeCompare(normalizar(b.nome)); });
 
   var html = '';
-  html += '<div class="card uc-prof-subnav" role="navigation" aria-label="Subabas do Professor" style="position:sticky;top:4px;z-index:5;border:1px solid var(--gold);padding:8px;">' +
+  html += '<div class="card uc-prof-subnav" role="navigation" aria-label="Subabas do Professor" style="display:none !important;">' +
     '<div class="mini" style="font-weight:800;margin-bottom:6px;color:var(--gold);">ÁREAS DO PROFESSOR</div>' +
     '<div class="flex-btn">' +
     '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfessorIrSecao(\'painel\')">Painel / Hoje</button>' +
@@ -5424,6 +5513,7 @@ function carregarAulaConteudoEdicao(id) {
 }
 
 function salvarAulaConteudo() {
+  if (!String(($('aulaConteudoTexto') || {}).value || '').trim()) { mostrarToast('A descrição da aula é obrigatória.', 'erro'); return; }
   var titulo = ($('aulaConteudoTitulo') || {}).value || '';
   titulo = titulo.trim();
   if (titulo.length < 3) { mostrarToast('Informe um título para a aula.', 'erro'); return; }
@@ -12973,6 +13063,102 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
     }).catch(function () { toast('Não foi possível encerrar a aula.', 'erro'); });
   };
 
+  /* ao aceitar, o professor diz se a aula é paga ou de aprendizado (entra no currículo do aluno) */
+  window.ucFpEscolherTipoAula = function (id) {
+    abrirModal('Tipo da aula',
+      '<p class="mini">Como esta aula deve ser contada?</p>' +
+      '<label class="campo-label" for="ucFpDescAula">Descrição da aula (obrigatória)</label>' +
+      '<textarea id="ucFpDescAula" rows="3" placeholder="Ex: Sequência de Angola, esquiva e musicalidade com berimbau"></textarea>',
+      '<button class="btn btn-gold" type="button" onclick="ucFpSalvarTipoAula(\'' + id + '\', \'paga\')"><i class="fas fa-coins"></i> Aula paga (R$ 8,50)</button>' +
+      '<button class="btn btn-secondary" type="button" onclick="ucFpSalvarTipoAula(\'' + id + '\', \'aprendizado\')"><i class="fas fa-book-open"></i> Aprendendo a dar aula</button>');
+  };
+  window.ucFpSalvarTipoAula = function (id, tipo) {
+    var campo = document.getElementById('ucFpDescAula');
+    var desc = campo ? String(campo.value || '').trim() : '';
+    if (!desc) { toast('A descrição da aula é obrigatória.', 'erro'); if (campo) campo.focus(); return; }
+    DB.salvar('aulasFormacao', { tipoAula: tipo, descricao: desc, valorAula: tipo === 'paga' ? 8.5 : 0, tipoDefinidoEm: agoraISO() }, id).then(function () {
+      var av = listar('aulasFormacao').filter(function (x) { return x.id === id; })[0];
+      if (av) DB.salvar('notificacoesProfessor', { tipo: 'avaliar_aula', alunoId: av.alunoId, alunoNome: av.alunoNome || '', aulaId: id, texto: 'Avaliar aula de ' + (av.alunoNome || 'aluno') + ' (prazo 48 h)', lida: false, criadoEm: agoraISO() }).catch(function () {});
+      fecharModal(); window.ucFpDecidirAula(id, 'aprovado');
+    }).catch(function () { toast('Não foi possível salvar o tipo da aula.', 'erro'); });
+  };
+
+  /* avaliação por aula (critérios do documento de formação), com escolha do dia da aula */
+  var CRITERIOS_AULA = [
+    ['tecnica', 'Desenvolvimento técnico'], ['movimentos', 'Conhecimento dos movimentos'],
+    ['capoeira', 'Conhecimento da capoeira'], ['organizacao', 'Organização de aula'],
+    ['condução', 'Condução de atividades'], ['aquecimento', 'Aquecimento e alongamento'],
+    ['orientacao', 'Capacidade de orientação'], ['evolucao', 'Evolução durante a formação']
+  ];
+  window.ucFpAvaliarAulaId = function (id) {
+    var insc = listar('formacaoProfessor').filter(function (f) { return f.id === id; })[0];
+    if (insc) window.ucFpAvaliarAula(insc);
+  };
+  window.ucFpAvaliarAula = function (insc) {
+    var pendentes = listar('aulasFormacao').filter(function (x) {
+      return x.alunoId === insc.alunoId && x.status === 'aprovado';
+    }).sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+    if (!pendentes.length) { toast('Este aluno não tem aulas aceitas para avaliar.', 'erro'); return; }
+    var opcoes = pendentes.map(function (x) {
+      var ja = listar('avaliacoesAulas').some(function (v) { return v.aulaId === x.id; });
+      return '<option value="' + esc(x.id) + '">' + esc(String(x.data).split('-').reverse().join('/')) + ' · ' +
+        esc(fpHoraBR(x.inicioEm)) + ' · ' + esc(x.tipoAula === 'paga' ? 'paga' : 'aprendizado') + (ja ? ' (já avaliada)' : '') + '</option>';
+    }).join('');
+    var criterios = CRITERIOS_AULA.map(function (c) {
+      return '<label class="campo-label">' + esc(c[1]) + ' (0 a 10)</label>' +
+        '<input type="number" min="0" max="10" step="0.5" id="ucAvAula_' + c[0] + '" value="">';
+    }).join('');
+    abrirModal('Avaliar aula — ' + esc(insc.alunoNome || ''),
+      '<label class="campo-label" for="ucAvAulaSel">Aula avaliada (escolha o dia)</label><select id="ucAvAulaSel">' + opcoes + '</select>' +
+      criterios +
+      '<label class="campo-label" for="ucAvPos">Pontos positivos</label><textarea id="ucAvPos" rows="2"></textarea>' +
+      '<label class="campo-label" for="ucAvMelhorar">O que precisa melhorar</label><textarea id="ucAvMelhorar" rows="2"></textarea>' +
+      '<label class="campo-label" for="ucAvOrient">Orientações</label><textarea id="ucAvOrient" rows="2"></textarea>',
+      '<button class="btn btn-gold" type="button" onclick="ucFpSalvarAvaliacaoAula(\'' + insc.alunoId + '\')"><i class="fas fa-save"></i> Salvar avaliação</button>');
+  };
+  window.ucFpSalvarAvaliacaoAula = function (alunoId) {
+    var sel = document.getElementById('ucAvAulaSel');
+    var aulaId = sel ? sel.value : '';
+    var aula = listar('aulasFormacao').filter(function (x) { return x.id === aulaId; })[0];
+    if (!aula) { toast('Escolha a aula.', 'erro'); return; }
+    var notas = {}, soma = 0, n = 0;
+    for (var i = 0; i < CRITERIOS_AULA.length; i++) {
+      var k = CRITERIOS_AULA[i][0];
+      var v = Number((document.getElementById('ucAvAula_' + k) || {}).value);
+      if (isNaN(v) || v < 0 || v > 10 || (document.getElementById('ucAvAula_' + k) || {}).value === '') {
+        toast('Preencha a nota de "' + CRITERIOS_AULA[i][1] + '" (0 a 10).', 'erro'); return;
+      }
+      notas[k] = v; soma += v; n++;
+    }
+    var dados = {
+      alunoId: alunoId, aulaId: aulaId, dataAula: aula.data, tipoAula: aula.tipoAula || '',
+      descricaoAula: aula.descricao || '', notas: notas, media: Math.round((soma / n) * 10) / 10,
+      pontosPositivos: String((document.getElementById('ucAvPos') || {}).value || '').trim(),
+      melhorar: String((document.getElementById('ucAvMelhorar') || {}).value || '').trim(),
+      orientacoes: String((document.getElementById('ucAvOrient') || {}).value || '').trim(),
+      avaliadoPor: (g.sessaoEquipe && g.sessaoEquipe.nome) || 'Professor', avaliadoEm: agoraISO()
+    };
+    DB.salvar('avaliacoesAulas', dados, 'av_' + aulaId).then(function () {
+      fecharModal(); toast('Avaliação da aula salva.'); fpRenderProfessor(true);
+    }).catch(function () { toast('Não foi possível salvar a avaliação.', 'erro'); });
+  };
+
+  /* etapa da formação: aprendendo a dar aula ou dando aulas sob supervisão (liberado pelo professor) */
+  window.ucFpSetEtapa = function (id, etapa) {
+    var insc = listar('formacaoProfessor').filter(function (f) { return f.id === id; })[0];
+    if (!insc) return;
+    DB.salvar('formacaoProfessor', { etapa: etapa, etapaEm: agoraISO() }, id).then(function () {
+      DB.salvar('mensagensPrivadas', {
+        alunoId: insc.alunoId, alunoNome: insc.alunoNome, alunoApelido: '',
+        texto: etapa === 'supervisao' ? 'O professor liberou você para dar aulas sob supervisão.' : 'Sua formação voltou para a etapa de aprendizado.',
+        tipo: 'formacao_etapa', de: 'professor', professorNome: 'Formação de Professor',
+        lidaPeloAluno: false, lidaPeloProfessor: true, criadoEm: agoraISO()
+      }).catch(function () {});
+      toast(etapa === 'supervisao' ? 'Supervisão liberada para o aluno.' : 'Aluno voltou para aprendizado.');
+      fpRenderProfessor(true);
+    }).catch(function () { toast('Não foi possível salvar a etapa.', 'erro'); });
+  };
+
   window.ucFpDecidirAula = function (id, decisao) {
     var a = listar('aulasFormacao').filter(function (x) { return x.id === id; })[0];
     if (!a) return;
@@ -13303,6 +13489,30 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
     }).catch(function () { toast('Não foi possível remover.', 'erro'); });
   };
 
+  /* horário BR de uma aula (início–fim), igual ao que o aluno vê */
+  function fpHoraBR(iso) { try { return iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—'; } catch (e) { return '—'; } }
+  /* detalhe completo do formando: mesmas informações de "Detalhes da minha formação" do aluno */
+  function listarAv() { return listar('avaliacoesAulas') || []; }
+  function fpDetalheProf(insc, aulas) {
+    var ac = aulas.filter(function (a) { return a.status === 'aprovado'; });
+    var pend = aulas.filter(function (a) { return a.status === 'pendente'; }).length;
+    var recus = aulas.filter(function (a) { return a.status === 'recusada'; }).length;
+    var aberta = aulas.filter(function (a) { return a.status === 'aberta'; }).length;
+    var dBR = function (s) { return s ? esc(String(s).slice(0, 10).split('-').reverse().join('/')) : '—'; };
+    var ultima = aulas[0] ? dBR(aulas[0].data) : '—';
+    return '<div class="mini" style="margin-top:6px;border-top:1px solid var(--card-border);padding-top:6px">' +
+      'Inscrito em: <b>' + dBR(insc.criadoEm) + '</b>' + (insc.aprovadoEm ? ' · aprovado em <b>' + dBR(insc.aprovadoEm) + '</b>' : '') + '<br>' +
+      'Horas aceitas: <b>' + fpFormatarHoras(fpHorasAprovadas(insc.alunoId)) + '</b> · aulas aceitas: <b>' + ac.length + '</b><br>' +
+      'Aguardando aceite: <b>' + pend + '</b> · recusadas: <b>' + recus + '</b>' + (aberta ? ' · em andamento: <b>' + aberta + '</b>' : '') + '<br>' +
+      'Última aula: <b>' + ultima + '</b>' + (function () {
+        var sem = aulas.filter(function (x) {
+          return x.status === 'aprovado' && !listarAv().some(function (v) { return v.aulaId === x.id; });
+        });
+        var atrasadas = sem.filter(function (x) { return x.inicioEm && (Date.now() - new Date(x.inicioEm).getTime()) > 48 * 3600 * 1000; });
+        return sem.length ? '<br><b>Aguardando sua avaliação:</b> ' + sem.length + ' aula(s)' + (atrasadas.length ? ' · <span style="color:#ef9a9a;">' + atrasadas.length + ' com prazo vencido (48 h)</span>' : '') : '';
+      })() + '</div>';
+  }
+
   function fpRenderProfessor(forcar) {
     var box = el('conteudoProfessor');
     if (!box) return;
@@ -13330,13 +13540,15 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
         '<span class="pill">' + (insc.status === 'aprovado' ? 'Aprovado' : 'Pendente') + '</span></div>' +
         '<span class="mini">Dias: ' + esc(dias) + ' · Horas aceitas: ' + fpFormatarHoras(fpHorasAprovadas(insc.alunoId)) + '</span>' +
         '<span class="mini" style="display:block">Prova: ' + fpResumoProva(insc.alunoId) + '</span>' +
-        '<div class="flex-btn" style="margin-top:6px"><button class="btn btn-secondary btn-mini" type="button" onclick="ucFpAbrirEditar(\'' + insc.id + '\')"><i class="fas fa-pen"></i> Editar</button></div>';
-      aulas.slice(0, 10).forEach(function (a) {
-        html += '<div class="lista-item" style="margin-top:6px"><div class="linha"><span>' + esc(String(a.data).split('-').reverse().join('/')) + ' · ' + (Number(a.duracaoMin) || 0) + ' min</span>' +
-          '<span class="pill">' + esc(FP_STATUS_TXT[a.status] || a.status) + '</span></div>';
+        '<div class="flex-btn" style="margin-top:6px"><button class="btn btn-secondary btn-mini" type="button" onclick="ucFpAbrirEditar(\'' + insc.id + '\')"><i class="fas fa-pen"></i> Editar</button>' + (insc.status === 'aprovado' ? '<button class="btn btn-mini" type="button" onclick="ucFpAvaliarAulaId(\'' + insc.id + '\')"><i class="fas fa-star"></i> Avaliar aula</button>' : '') + (insc.status === 'aprovado' ? '<button class="btn btn-gold btn-mini" type="button" onclick="ucFpSetEtapa(\'' + insc.id + '\', \'' + (insc.etapa === 'supervisao' ? 'aprendendo' : 'supervisao') + '\')"><i class="fas fa-' + (insc.etapa === 'supervisao' ? 'book-open' : 'unlock') + '"></i> ' + (insc.etapa === 'supervisao' ? 'Voltar para aprendizado' : 'Liberar supervisão') + '</button>' : '') + '</div>';
+      html += fpDetalheProf(insc, aulas);
+      aulas.forEach(function (a) {
+        html += '<div class="lista-item" style="margin-top:6px"><div class="linha"><span>' + esc(String(a.data).split('-').reverse().join('/')) + ' · ' + fpHoraBR(a.inicioEm) + (a.fimEm ? '–' + fpHoraBR(a.fimEm) : '') + ' · ' + (Number(a.duracaoMin) || 0) + ' min</span>' +
+          '<span class="pill">' + esc(FP_STATUS_TXT[a.status] || a.status) + '</span></div>' +
+          (a.tipoAula ? '<div class="mini">' + (a.tipoAula === 'paga' ? 'Aula paga · R$ 8,50' : 'Aprendendo a dar aula') + '</div>' : '');
         if (a.status === 'pendente') {
           html += '<div class="flex-btn" style="margin-top:6px">' +
-            '<button class="btn btn-mini" type="button" onclick="ucFpDecidirAula(\'' + a.id + '\', \'aprovado\')"><i class="fas fa-check"></i> Aceitar</button>' +
+            '<button class="btn btn-mini" type="button" onclick="ucFpEscolherTipoAula(\'' + a.id + '\')"><i class="fas fa-check"></i> Aceitar</button>' +
             '<button class="btn btn-danger btn-mini" type="button" onclick="ucFpDecidirAula(\'' + a.id + '\', \'recusada\')"><i class="fas fa-times"></i> Recusar</button></div>';
         }
         html += '</div>';
@@ -13372,18 +13584,20 @@ document.addEventListener('DOMContentLoaded', function () { try { ucAplicarApare
   setTimeout(function () { try { if (typeof ucPortaoEquipe === 'function') ucPortaoEquipe(ucEquipeLogadaOk()); } catch (e) {} }, 600);
   setTimeout(ciclo, 2000);
   /* ciclo mais leve: 45 s — análise/avaliação não precisa varrer a cada poucos segundos */
-  setInterval(ciclo, 45000);
+  /* ciclo: não roda mais por tempo; roda quando o banco avisa de mudança (no máximo a cada 45 s) */
+  (function () {
+    var ultimo = 0, pendente = null;
+    function disparar() {
+      var agora = Date.now();
+      if (agora - ultimo >= 45000) { ultimo = agora; try { ciclo(); } catch (e) {} }
+      else if (!pendente) { pendente = setTimeout(function () { pendente = null; disparar(); }, 45000 - (agora - ultimo)); }
+    }
+    DB.listeners['*'] = DB.listeners['*'] || [];
+    DB.listeners['*'].push(function () { disparar(); });
+    setTimeout(disparar, 2000);
+  })();
   /* cronômetro do batizado: 1x por segundo só se o card existir e a aba Início estiver visível */
-  setInterval(function () {
-    try {
-      if (document.hidden) return;
-      var c = document.getElementById('ucCronoBatizado');
-      if (!c) return;
-      var tab = document.getElementById('tab1');
-      if (tab && tab.style.display === 'none') return;
-      atualizarCronometroBatizado();
-    } catch (e) {}
-  }, 1000);
+
 
   console.log('✅ Avaliação Semestral v3 + Gestão de Alunos + Boletim carregados');
 })();
@@ -16198,7 +16412,7 @@ function dsUsarSugestao() {
       if ((permitidos[papelRequerido] || []).indexOf(achado.papel) < 0) {
         mostrarToast('Seu perfil (' + esc(achado.papel) + ') não tem acesso a esta área.', 'erro'); return;
       }
-      sessaoEquipe = { id: achado.id, nome: achado.nome, papel: achado.papel };
+      sessaoEquipe = { id: achado.id, nome: achado.nome, papel: achado.papel }; salvarSessaoEquipe();
       registroLog('equipe', 'Login equipe com padrão: ' + achado.nome + ' (' + achado.papel + ')');
       mostrarToast('Bem-vindo(a), ' + esc(achado.nome) + '!');
       renderizarAba(abaAtual);
@@ -16563,7 +16777,7 @@ function dsUsarSugestao() {
 
   setInterval(function () {
     try { garantirCardNivel(); } catch (e) { console.warn('[nivel]', e); }
-  }, 1500);
+  }, 30000);
 })();
 </script>
 
@@ -17560,7 +17774,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
       }
     } catch (e) {}
   }
-  setInterval(ajustar, 4000);
+  setInterval(ajustar, 30000);
   window.addEventListener('load', function () { setTimeout(function () { ajustar(); limparLembretes(); }, 1500); });
 })();
 </script>
@@ -17792,7 +18006,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     }
   }
   function escH(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  setInterval(montar, 4000);
+  setInterval(montar, 30000);
 })();
 </script>
 <script id="ucAbasSeparadas">
@@ -17889,13 +18103,18 @@ var UC_CERT_BANNER = TIMBRE_SRC;
       return 'resumo';
     },
     fechar: /analise de desempenho|desafios de jogos|aulas e alongamentos/,
-    badge: function () { return 0; }
+    visivelSecao: function (id) { return id !== 'formacao' || !!alunoEmFormacaoAprovado(alunoLogado()); },
+    badge: function (id) {
+      var n = 0;
+      ALUNO.cards().forEach(function (c) { if (c && c.nodeType === 1 && ALUNO.sec(c) === id) n += numNoTitulo(c); });
+      return n;
+    }
   };
   var AREAS = { prof: PROF, aluno: ALUNO };
 
   /* ---------- CSS ---------- */
   var css = document.createElement('style');
-  var rules = '.uc-sub{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 0 10px;background:linear-gradient(var(--card-bg,#16232b) 82%,rgba(22,35,43,0));-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
+  var rules = '.uc-sub{position:relative;z-index:1;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 0 10px;background:linear-gradient(var(--card-bg,#16232b) 82%,rgba(22,35,43,0));-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
     '.uc-sub::-webkit-scrollbar{display:none}.uc-sub button{flex:0 0 auto;width:auto;min-height:40px;margin:0;padding:8px 13px;border-radius:20px;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.06);border:1px solid var(--card-border);color:var(--text-sub);display:inline-flex;align-items:center;gap:6px}' +
     '.uc-sub button.on{background:linear-gradient(135deg,#00c853,#00a63f);color:#fff;border-color:transparent}.uc-n{display:inline-block;min-width:18px;padding:1px 5px;border-radius:9px;background:#ff6b7d;color:#1a1a1a;font-size:.66rem;font-weight:800;text-align:center}' +
     '.uc-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.uc-res button{width:auto;margin:0;min-height:64px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--card-border);color:var(--text-main);text-align:left;display:block}' +
@@ -17911,7 +18130,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
   function renderNav(cfg) {
     var nav = el(cfg.navId), cont = cfg.cont(); if (!nav || !cont) return;
     var atual = cont.getAttribute('data-sub') || cfg.padrao, c = contagens();
-    var navHtml = cfg.secoes.map(function (s) {
+    var navHtml = cfg.secoes.filter(function (s) { return !cfg.visivelSecao || cfg.visivelSecao(s[0]); }).map(function (s) {
       var n = cfg.badge(s[0], c);
       return '<button type="button" role="tab" aria-selected="' + (s[0] === atual) + '" class="' + (s[0] === atual ? 'on' : '') + '" data-s="' + s[0] + '"><i class="fas ' + s[2] + '"></i>' + s[1] + (n ? '<span class="uc-n">' + n + '</span>' : '') + '</button>';
     }).join('');
@@ -17938,6 +18157,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     var on = cfg.ativo(), nav = el(cfg.navId);
     if (!on) { cont.removeAttribute('data-sub'); if (nav) nav.style.display = 'none'; return; }
     if (!cont.getAttribute('data-sub')) cont.setAttribute('data-sub', ls(cfg.key) || cfg.padrao);
+    if (cfg.visivelSecao && !cfg.visivelSecao(cont.getAttribute('data-sub'))) cont.setAttribute('data-sub', cfg.padrao);
     if (!nav) {
       nav = document.createElement('div'); nav.id = cfg.navId; nav.className = 'uc-sub'; nav.setAttribute('role', 'tablist');
       nav.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-s]') : null; if (b) ir(cfg, b.getAttribute('data-s')); });
@@ -17949,6 +18169,9 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     cfg.cards().forEach(function (c) {
       if (!c || c === nav) return;
       c.setAttribute('data-ucsec', cfg.sec(c));
+      var escondida = cfg.visivelSecao && !cfg.visivelSecao(cfg.sec(c));
+      if (escondida) { c.setAttribute('data-uc-h', '1'); c.style.display = 'none'; }
+      else if (c.getAttribute('data-uc-h') === '1') { c.removeAttribute('data-uc-h'); c.style.display = ''; }
       if (!c.__ucInit) { c.__ucInit = 1; var ch = typeof chaveDoCard === 'function' ? chaveDoCard(c) : ''; var ja = typeof estadoCardsColapsados !== 'undefined' ? estadoCardsColapsados[ch] : undefined; if (ja === undefined && cfg.fechar.test(N(tituloDe(c))) && c.querySelector('.card-corpo-colapsavel') && c.classList.contains('card')) c.classList.add('fechado'); }
     });
     limparMarcas(cfg, cont);
@@ -18059,20 +18282,42 @@ var UC_CERT_BANNER = TIMBRE_SRC;
   }
 
   /* ---------- ciclo ---------- */
-  var pausado = false, obsLista = [];
+  var pausado = false, rodando = false, ultimoTudo = 0, obsLista = [];
+  /* elementos que a própria montagem cria (resumo, nav, bloco da formação): mexer neles não pode disparar nova montagem */
+  function soMeuDOM(muts) {
+    return muts.every(function (m) {
+      var nos = [].slice.call(m.addedNodes).concat([].slice.call(m.removedNodes));
+      return nos.length > 0 && nos.every(function (n) {
+        return n.nodeType !== 1 || /^uc/.test(n.id || '') || (n.classList && (n.classList.contains('uc-sub') || n.classList.contains('uc-res')));
+      });
+    });
+  }
   function tudo() {
-    /* pausa os observadores enquanto a montagem mexe no DOM: sem isso ela se dispara sozinha em loop */
+    if (rodando) return;
+    rodando = true; ultimoTudo = Date.now();
+    /* pausa os observadores enquanto a montagem mexe no DOM */
     pausado = true;
     obsLista.forEach(function (x) { x.o.disconnect(); });
     try { prepararFormacao(); resumoHoje(); montar(PROF); montar(ALUNO); } catch (e) { console.warn('[abas]', e); }
     obsLista.forEach(function (x) { x.o.takeRecords(); x.o.observe(x.a, { childList: true }); });
-    pausado = false;
+    pausado = false; rodando = false;
   }
-  var timer = null; function agendar() { if (pausado) return; clearTimeout(timer); timer = setTimeout(tudo, 80); }
+  var timer = null;
+  /* no máximo uma montagem a cada 600 ms, nunca em paralelo */
+  function agendar() {
+    if (pausado || rodando) return;
+    clearTimeout(timer);
+    var espera = Math.max(80, 600 - (Date.now() - ultimoTudo));
+    timer = setTimeout(tudo, espera);
+  }
   function observar() {
     var alvos = [el('conteudoProfessor'), el('cardAlunoPainel'), el('tab4'), el('tab3')];
     alvos.forEach(function (a) {
-      if (a && !a.__ucObs) { a.__ucObs = 1; var o = new MutationObserver(agendar); o.observe(a, { childList: true }); obsLista.push({ o: o, a: a }); }
+      if (a && !a.__ucObs) {
+        a.__ucObs = 1;
+        var o = new MutationObserver(function (muts) { if (!soMeuDOM(muts)) agendar(); });
+        o.observe(a, { childList: true }); obsLista.push({ o: o, a: a });
+      }
     });
   }
   (function () {
@@ -18278,7 +18523,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     DB.avisar = function (col) { var r = av.apply(this, arguments); if (/checkinsFormacao|formacaoInfantil|relatoriosFormacao|polos/.test(col)) { clearTimeout(t); t = setTimeout(tudo, 400); } return r; };
   })();
   var ra = window.renderAluno; if (typeof ra === 'function') window.renderAluno = function () { var r = ra.apply(this, arguments); setTimeout(tudo, 600); return r; };
-  setInterval(tudo, 5000); setTimeout(tudo, 1500);
+  setInterval(tudo, 30000); setTimeout(tudo, 1500);
 })();
 </script>
 
@@ -18691,10 +18936,14 @@ var UC_CERT_BANNER = TIMBRE_SRC;
             }
           }
         }
+        /* checagem só quando algo mudou na estrutura (sem timer contínuo) */
+        clearTimeout(obs.__t);
+        obs.__t = setTimeout(checar, 300);
       });
       if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'id'] });
     } catch (e2) {}
-    setInterval(checar, 2500);
+    /* sem setInterval: o MutationObserver acima cobre a proteção */
+    setTimeout(checar, 1000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(iniciar, 800); });
@@ -19840,6 +20089,8 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     if (!painel) return;
     var box = el('ucAulasRemuneradasAluno');
     var a = logado();
+    /* o aluno não anota mais as próprias aulas: o professor define se é paga ou de aprendizado */
+    if (true) { if (box) box.style.display = 'none'; return; }
     if (!a || !podeAnotar(a)) { if (box) box.style.display = 'none'; return; }
     if (!box) {
       box = document.createElement('div');
@@ -19897,7 +20148,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     try { DB.escutar(COL, function () { render(false); }); DB.escutar('alunos', function () { render(false); }); DB.escutar('formacaoProfessor', function () { render(false); }); } catch (e) {}
     render(false);
   }, 1500);
-  setInterval(function () { if (!document.hidden) { try { render(false); } catch (e) {} } }, 2500);
+
 })();
 </script>
 <script id="ucFormacaoDetalheV1">
@@ -19918,7 +20169,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
     var aulas = lst('aulasFormacao').filter(function (x) { return x.alunoId === a.id; })
       .sort(function (x, y) { return String(y.data || '').localeCompare(String(x.data || '')) || (y.inicioMs || 0) - (x.inicioMs || 0); });
 
-    if (!insc && !infantil && !aulas.length) return '';
+    if (!insc || insc.status !== 'aprovado') return '';
 
     var aceitas = aulas.filter(function (x) { return x.status === 'aprovado'; });
     var pend = aulas.filter(function (x) { return x.status === 'pendente'; }).length;
@@ -19934,6 +20185,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
       var dias = (insc.datasAula || insc.diasAula || []);
       html += '<h4 style="margin-top:6px;">Formação de professor</h4>' +
         '<div class="mini">Situação: <b>' + h(STI[insc.status] || insc.status) + '</b></div>' +
+        (insc.status === 'aprovado' ? '<div class="mini">Etapa: <b>' + (insc.etapa === 'supervisao' ? 'dando aulas sob supervisão' : 'aprendendo a dar aula') + '</b></div>' : '') +
         '<div class="mini">Inscrito em: <b>' + dataBR(insc.criadoEm) + '</b>' + (insc.aprovadoEm ? ' · aprovado em <b>' + dataBR(insc.aprovadoEm) + '</b>' : '') + '</div>' +
         (dias.length ? '<div class="mini">Dias de aula: <b>' + dias.map(dataBR).map(h).join(', ') + '</b></div>' : '') +
         '<div class="mini">Horas aceitas: <b>' + horas(minAceitos) + '</b> · aulas aceitas: <b>' + aceitas.length + '</b></div>' +
@@ -19955,6 +20207,7 @@ var UC_CERT_BANNER = TIMBRE_SRC;
         return '<div style="border-bottom:1px solid var(--card-border);padding:6px 0;">' +
           '<b>' + dataBR(x.data) + '</b> <span class="mini">· ' + horaBR(x.inicioEm) + ' · ' + horas(x.duracaoMin) + '</span> ' +
           '<span class="pill">' + h(ST[x.status] || x.status) + '</span>' +
+          (x.tipoAula ? ' <span class="mini">· ' + (x.tipoAula === 'paga' ? 'aula paga' : 'aprendizado') + '</span>' : '') +
           (x.fimEm ? '<div class="mini">Fim: ' + horaBR(x.fimEm) + '</div>' : '') +
           '</div>';
       }).join('');
@@ -20600,7 +20853,7 @@ window.TEIA = (function (dados) {
   atualizar();
   var ucGuardaLoginTimer = setInterval(function () {
     if (!document.hidden) atualizar();
-  }, 2500);
+  }, 30000);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) atualizar();
   });
@@ -21540,7 +21793,7 @@ header .status,.app-status{border-radius:999px!important}
       );
     }).join('') || '<p class="sem-dados">Nenhum aluno cadastrado.</p>';
 
-    card.innerHTML =
+    var ucBatHtml =
       '<h3><i class="fas fa-award"></i> ' + EVENTO_NOME + ' — lista de pagamento</h3>' +
       '<p class="mini">Prazo final para pagar: <b>' + dataBR(PRAZO_ISO) + '</b>' + dias + '. Cada inscrito recebe <b>corda</b> e <b>camisa do evento</b>.</p>' +
       '<div class="tr-resumo" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0">' +
@@ -21566,6 +21819,8 @@ header .status,.app-status{border-radius:999px!important}
         '<button type="button" class="btn btn-gold" onclick="ucBatWhatsApp()"><i class="fab fa-whatsapp"></i> WhatsApp resumo</button>' +
         '<button type="button" class="btn btn-secondary" onclick="ucBatCopiar()"><i class="fas fa-copy"></i> Copiar lista</button>' +
       '</div>';
+    /* só reescreve o cartão quando o conteúdo mudou (evita piscar a cada atualização) */
+    if (card.__h !== ucBatHtml) { card.__h = ucBatHtml; card.innerHTML = ucBatHtml; }
   }
 
   function ligar() {
@@ -21940,7 +22195,7 @@ header .status,.app-status{border-radius:999px!important}
   // Quando DB sincronizar alunos, atualiza labels
   setInterval(function () {
     try { refrescarCardEventos(); } catch (e) {}
-  }, 3000);
+  }, 30000);
 
   document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () {
@@ -25623,6 +25878,10 @@ header .status,.app-status{border-radius:999px!important}
       atualizarTodasViewsAulaDia();
       if (typeof callbackDepois === "function") callbackDepois();
       return true;
+    }).catch(function (err) {
+      console.warn("[aula do dia]", err);
+      if (g.mostrarToast) g.mostrarToast("Não foi possível registrar a aula de hoje. Verifique a conexão e tente de novo.", "erro");
+      return false;
     });
   };
 
@@ -25661,6 +25920,8 @@ header .status,.app-status{border-radius:999px!important}
       if (typeof continuarFn === "function") continuarFn();
       return;
     }
+    var moAula = document.getElementById("modalOverlay");
+    if (promptCheckinAberto && !(moAula && moAula.classList.contains("aberto"))) promptCheckinAberto = false;
     if (typeof g.abrirModal !== "function" || promptCheckinAberto) {
       if (typeof continuarFn === "function") continuarFn();
       return;
@@ -25909,7 +26170,7 @@ header .status,.app-status{border-radius:999px!important}
     var m = gerarMatrizQR(texto), S = m.length, q = 2, tot = S + q * 2;
     var cv = document.createElement("canvas"); cv.width = tot; cv.height = tot;
     cv.style.width = px + "px"; cv.style.height = px + "px"; cv.style.imageRendering = "pixelated"; cv.style.display = "block";
-    var ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, tot, tot); ctx.fillStyle = "#081b25";
+    var ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, tot, tot); ctx.fillStyle = (container.dataset && container.dataset.cor) || "#081b25";
     for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) if (m[y][x]) ctx.fillRect(x + q, y + q, 1, 1);
     container.innerHTML = ""; container.appendChild(cv);
   }
@@ -26004,8 +26265,9 @@ header .status,.app-status{border-radius:999px!important}
       ["Polo", priv.polo ? res.polo : "Oculto por privacidade"],
       ["Contato", priv.contato ? (p.contato || "—") : "Oculto por privacidade"]
     ];
-    var seloHtml = (!ehProf && p.emFormacao)
-      ? '<div class="uc-selo-formacao" style="display:flex;margin-top:8px;padding:6px 10px;font-size:.74rem;"><i class="fas fa-chalkboard-teacher"></i> Aluno em formação — habilitado a dar aula sob supervisão</div>'
+    var etapaTxt = (!ehProf && typeof window.ucTextoEtapaFormacao === "function") ? window.ucTextoEtapaFormacao(p) : "";
+    var seloHtml = (!ehProf && (p.emFormacao || etapaTxt))
+      ? '<div class="uc-selo-formacao" style="display:flex;margin-top:8px;padding:6px 10px;font-size:.74rem;"><i class="fas fa-chalkboard-teacher"></i> ' + esc(etapaTxt || "Aluno em formação — habilitado a dar aula sob supervisão") + '</div>'
       : "";
     var bannerOk = subtituloAcao
       ? '<div style="padding:8px 10px;border-radius:10px;background:rgba(32,199,122,.16);border:1px solid #20c77a;color:#20c77a;font-size:.78rem;font-weight:700;margin-bottom:8px;">' + esc(subtituloAcao) + '</div>'
@@ -26102,7 +26364,8 @@ header .status,.app-status{border-radius:999px!important}
   function montarHTMLCarteirinha(p, ehProf, compacto) {
     var cordaTxt = cordaPessoa(p, ehProf);
     var cols = coresCorda(cordaTxt);
-    var bordaFoto = ehProf ? "#f4c95d" : "#20c77a";
+    var formacaoCart = !ehProf && !!etapaTxt;
+    var bordaFoto = ehProf ? cols[0] : (formacaoCart ? "#9b59ff" : "#20c77a");
     var off = cfgOffline();
     var insta = (g.CONFIG && g.CONFIG.instagram) || off.instagram || "@capoeiranapequenaafrica";
     var l1 = logoFrente(), l2 = logoVerso(), av = avatarSVG(p.apelido || p.nome);
@@ -26113,10 +26376,10 @@ header .status,.app-status{border-radius:999px!important}
     var tituloTopo = compacto
       ? ('<i class="fas fa-id-card"></i> Carteirinha Digital Ativa — ' + esc(idShort))
       : (ehProf ? ("Carteirinha do " + (p.papel === "adm" ? "ADM" : (p.papel === "dev" ? "Dev" : "Professor")) + " — " + esc(primeiro)) : ("Bem-vindo, " + esc(primeiro) + "!"));
-    var subTopo = ehProf ? "EQUIPE · UNIVERSO CAPOEIRA" : "UNIVERSO CAPOEIRA · PEQUENA ÁFRICA";
+    var subTopo = ehProf ? "EQUIPE · UNIVERSO CAPOEIRA" : (formacaoCart ? "FORMAÇÃO DE PROFESSOR · UNIVERSO CAPOEIRA" : "UNIVERSO CAPOEIRA · PEQUENA ÁFRICA");
     var fnPrevia = ehProf ? "ucCarteirinhaPreviaProf()" : "ucCarteirinhaPreviaAluno()";
-    var seloFormHtml = (!ehProf && p.emFormacao)
-      ? '<div class="uc-selo-formacao"><i class="fas fa-chalkboard-teacher"></i> Aluno em formação · Aula sob supervisão</div>'
+    var seloFormHtml = (!ehProf && (p.emFormacao || etapaTxt))
+      ? '<div class="uc-selo-formacao"><i class="fas fa-chalkboard-teacher"></i> ' + esc(etapaTxt || "Aluno em formação · Aula sob supervisão") + '</div>'
       : "";
     var btnExtra = ehProf
       ? '<button type="button" class="btn btn-secondary btn-mini" onclick="ucProfLerQRCamera()"><i class="fas fa-qrcode"></i> Ler QR</button><button type="button" class="btn btn-secondary btn-mini" onclick="ucEditarCarteirinhaProf()"><i class="fas fa-pen"></i> Editar</button>'
@@ -26124,10 +26387,10 @@ header .status,.app-status{border-radius:999px!important}
         '<button type="button" class="btn btn-secondary btn-mini" onclick="ucMostrarPerfilScan(alunoLogado(), false, \'Currículo do cadastro\')"><i class="fas fa-book-open"></i> Ver currículo</button>' +
         '<button type="button" class="btn btn-secondary btn-mini" onclick="ucAbrirPrivacidadeScan()"><i class="fas fa-user-shield"></i> Privacidade</button>' +
         '<button type="button" class="btn btn-secondary btn-mini" onclick="ucEditarCarteirinhaAluno()"><i class="fas fa-pen"></i> Atualizar</button>';
-    return '<h2 style="color:#20c77a;font-size:1.02rem;margin:0 0 8px;">' + tituloTopo + '</h2>' +
+    return '<h2 style="color:' + (formacaoCart ? "#9b59ff" : "#20c77a") + ';font-size:1.02rem;margin:0 0 8px;">' + tituloTopo + '</h2>' +
       '<div class="flip-card-container' + (compacto ? " flipped" : "") + '" onclick="this.classList.toggle(\'flipped\')">' +
         '<div class="flip-card-inner">' +
-          '<div class="flip-card-front" style="' + (ehProf ? "border-color:#f4c95d;" : "") + '"><div class="uc-cart-wm"></div><div style="padding:14px;display:flex;flex-direction:column;height:100%;justify-content:space-between;position:relative;">' +
+          '<div class="flip-card-front" style="' + (ehProf ? "border-color:" + cols[0] + ";" : (formacaoCart ? "border-color:#9b59ff;" : "")) + '"><div class="uc-cart-wm"></div><div style="padding:14px;display:flex;flex-direction:column;height:100%;justify-content:space-between;position:relative;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<img src="' + esc(l1 || "logo-universo.png") + '" onerror="if(this.src.indexOf(\'logo-universo\')<0){this.src=\'logo-universo.png\';}else{this.style.display=\'none\';}" alt="Logo" style="height:32px;max-width:110px;object-fit:contain;border-radius:6px;background:#fff;padding:1px;">' +
               '<div style="text-align:right;line-height:1.15;"><span style="font-size:0.55rem;color:#20c77a;font-weight:700;display:block;letter-spacing:.6px;">' + subTopo + '</span><b style="font-size:0.70rem;color:#f4c95d;">' + esc(idShort) + '</b></div>' +
@@ -26190,6 +26453,7 @@ header .status,.app-status{border-radius:999px!important}
     box.dataset.sig = sig;
     box.innerHTML = montarHTMLCarteirinha(aluno, false, false) + (typeof window.ucCarteirinhaCurriculoInline === 'function' ? window.ucCarteirinhaCurriculoInline(aluno) : '') + montarHTMLHistoricoPresencas(aluno, false);
     var qrEl = document.getElementById("cart-qrcode");
+    if (qrEl) qrEl.dataset.cor = (window.ucTextoEtapaFormacao && window.ucTextoEtapaFormacao(aluno)) ? "#3a1670" : "";
     if (qrEl) desenharQR(qrEl, (typeof window.ucTextoQRAluno === 'function' ? window.ucTextoQRAluno(aluno) : codigoCheckin(aluno, false)), 72);
   };
 
@@ -26379,7 +26643,8 @@ header .status,.app-status{border-radius:999px!important}
     box.innerHTML = html;
     if (a) {
       var qrCk = document.getElementById("cart-qrcode-ck");
-      if (qrCk) desenharQR(qrCk, codigoCheckin(a, false), 74);
+      /* QR do aluno = link do currículo (abre em qualquer celular); o código antigo UC-CHECKIN não abre nada */
+      if (qrCk) desenharQR(qrCk, (typeof g.ucTextoQRAluno === "function" ? g.ucTextoQRAluno(a) : "") || codigoCheckin(a, false), 74);
     }
   }
 
@@ -26647,7 +26912,37 @@ header .status,.app-status{border-radius:999px!important}
     return null;
   }
 
-  function executarValidacaoCheckinProf(a) {
+  /* escolha obrigatória no check-in do aluno em formação: aula paga, aprendizado ou só treino (com descrição) */
+  var ucEscolhaCheckinCb = null;
+  g.ucEscolherCheckinFormacao = function (tipo) {
+    var campo = document.getElementById("ucCkFormDesc");
+    var desc = campo ? String(campo.value || "").trim() : "";
+    if (!desc) { if (g.mostrarToast) g.mostrarToast("Escreva a descrição da aula (obrigatória).", "erro"); if (campo) campo.focus(); return; }
+    var cb = ucEscolhaCheckinCb; ucEscolhaCheckinCb = null;
+    if (g.fecharModal) g.fecharModal();
+    if (cb) cb({ tipo: tipo, descricao: desc });
+  };
+  function perguntarTipoCheckinFormacao(a, cb) {
+    ucEscolhaCheckinCb = cb;
+    g.abrirModal("Vai dar aula hoje? — " + (a.apelido || a.nome || "Aluno"),
+      '<p class="mini">Escolha como este check-in deve ser contado. A descrição é obrigatória.</p>' +
+      '<label class="campo-label" for="ucCkFormDesc">Descrição da aula ou treino</label>' +
+      '<textarea id="ucCkFormDesc" rows="3" placeholder="Ex: Sequência de Angola, esquiva e musicalidade"></textarea>',
+      '<div class="flex-btn" style="flex-wrap:wrap;">' +
+        '<button class="btn btn-gold" type="button" onclick="ucEscolherCheckinFormacao(\'aula_paga\')"><i class="fas fa-coins"></i> Aula paga</button>' +
+        '<button class="btn btn-secondary" type="button" onclick="ucEscolherCheckinFormacao(\'aprendizado\')"><i class="fas fa-book-open"></i> Aprendizado</button>' +
+        '<button class="btn btn-secondary" type="button" onclick="ucEscolherCheckinFormacao(\'treino\')"><i class="fas fa-dumbbell"></i> Só treino</button>' +
+      '</div>');
+  }
+  function formacaoAprovadaDoAluno(a) {
+    return (DB.listar("formacaoProfessor") || []).some(function (f) { return f.alunoId === a.id && f.status === "aprovado"; });
+  }
+
+  function executarValidacaoCheckinProf(a, escolhaFormacao) {
+    if (!escolhaFormacao && formacaoAprovadaDoAluno(a)) {
+      perguntarTipoCheckinFormacao(a, function (esc) { executarValidacaoCheckinProf(a, esc); });
+      return;
+    }
     var dia = diaHoje();
     var prof = obterDadosProf();
     var ckExistente = typeof g.obterCheckinDoDia === "function" ? g.obterCheckinDoDia(a, dia) : null;
@@ -26671,14 +26966,26 @@ header .status,.app-status{border-radius:999px!important}
       hora: ckExistente ? (ckExistente.hora || horaAgora()) : horaAgora(),
       tipo: "carteirinha_qr_nfc",
       status: "aprovado",
-      observacaoProfessor: "Validado pelo professor via QR/NFC" + (aulaReg ? " · Aula: " + aulaReg.tema : ""),
+      observacaoProfessor: "Validado pelo professor via QR/NFC" + (aulaReg ? " · Aula: " + aulaReg.tema : "") + (escolhaFormacao ? " · Formação: " + escolhaFormacao.tipo : ""),
       avaliadoPor: (g.sessaoEquipe && g.sessaoEquipe.nome) || "Professor",
       avaliadoEm: new Date().toISOString()
     };
+    if (escolhaFormacao) { dados.tipoAtividade = escolhaFormacao.tipo; dados.descricaoAtividade = escolhaFormacao.descricao; }
     if (!ckExistente) dados.criadoEm = new Date().toISOString();
     dados.codigoValidacao = (ckExistente && ckExistente.codigoValidacao) || (window.ucGerarCodigoValidacao ? window.ucGerarCodigoValidacao(a.apelido || a.nome) : "");
 
     DB.salvar("presencas", dados, ckExistente ? ckExistente.id : undefined).then(function () {
+      if (escolhaFormacao) {
+        var fAtiva = (DB.listar("formacaoProfessor") || []).filter(function (f) { return f.alunoId === a.id && f.status === "aprovado"; })[0];
+        var eTreino = escolhaFormacao.tipo === "treino";
+        DB.salvar("aulasFormacao", {
+          alunoId: a.id, alunoNome: a.nome || "", data: dia, status: eTreino ? "treino" : "aprovado",
+          tipoAula: eTreino ? "treino" : (escolhaFormacao.tipo === "aula_paga" ? "paga" : "aprendizado"),
+          etapa: (fAtiva && fAtiva.etapa === "supervisao") ? "supervisao" : "aprendizado",
+          descricao: escolhaFormacao.descricao, duracaoMin: 30, inicioEm: new Date().toISOString(),
+          valorAula: escolhaFormacao.tipo === "aula_paga" ? 8.5 : 0, validadoPor: (g.sessaoEquipe && g.sessaoEquipe.nome) || "Professor"
+        }).catch(function () {});
+      }
       if (g.mostrarToast) g.mostrarToast("✅ Check-in validado: " + (a.apelido || a.nome));
       if (document.getElementById("ucProfNfcCod")) document.getElementById("ucProfNfcCod").value = "";
       renderCardCheckinCarteirinha();
@@ -26706,6 +27013,11 @@ header .status,.app-status{border-radius:999px!important}
     }, false);
   };
   g.ucProfGravarNFC = function () {
+    /* só professor (ou adm/dev) grava carteirinhas NFC */
+    if (!(g.sessaoEquipe && ["professor", "adm", "dev"].indexOf(g.sessaoEquipe.papel) >= 0)) {
+      if (g.mostrarToast) g.mostrarToast("Só o professor pode gravar carteirinhas NFC.", "erro");
+      return;
+    }
     var sel = document.getElementById("ucProfNfcAluno"), a = sel && g.DB ? DB.buscar("alunos", sel.value) : null;
     if (!a) return;
     if (!("NDEFReader" in g)) { if (g.mostrarToast) g.mostrarToast("Gravação NFC exige Chrome Android em HTTPS.", "erro"); return; }
@@ -27219,7 +27531,7 @@ header .status,.app-status{border-radius:999px!important}
 #ucBellBadge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#ef5350;color:#fff;font-size:.64rem;font-weight:800;display:none;align-items:center;justify-content:center;border:1.5px solid #081b25}
 .uc-sub{background:#081b25f2!important;backdrop-filter:blur(10px);border-bottom:1px solid #28505a;padding:8px 4px!important;margin:-4px -4px 10px!important;scroll-behavior:smooth}
 #ucBannerPilha{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:2147483645;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.uc-banner-item{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0d2733;border:1.5px solid #20c77a;color:#d8edf0;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer;animation:ucSlideDown .22s ease}
+.uc-banner-item{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0d2733;border:1.5px solid #20c77a;color:#d8edf0;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer;animation:none}
 .uc-banner-item.equipe{border-color:#f4c95d}
 .uc-banner-ico{width:34px;height:34px;border-radius:10px;background:rgba(32,199,122,.16);color:#20c77a;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1rem}
 .uc-banner-item.equipe .uc-banner-ico{background:rgba(244,201,93,.16);color:#f4c95d}
@@ -27459,7 +27771,10 @@ g.ucAbrirPerfilPublico=function(tk){
   var v=el("ucPerfilPublico");if(v)v.remove();
   var bx=document.createElement("div");bx.id="ucPerfilPublico";bx.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#081b25;color:#d8edf0;overflow:auto;padding:16px;font-family:system-ui,sans-serif;";
   bx.innerHTML='<div style="text-align:center;margin-top:40px">Carregando currículo...</div>';document.body.appendChild(bx);
-  var t=0,tm=setInterval(function(){t++;var a=lst("alunos").filter(function(x){return x.tokenPerfil===tk})[0];if(a){clearInterval(tm);bx.innerHTML=htmlCVAluno(a,"")+'<div style="max-width:520px;margin:12px auto;display:flex;gap:8px;"><button type="button" class="btn btn-gold" onclick="ucImprimirCV()">Imprimir</button><button type="button" class="btn btn-secondary" onclick="document.getElementById(\'ucPerfilPublico\').remove()">Fechar</button></div>'}else if(t>=35){clearInterval(tm);bx.innerHTML='<div style="text-align:center;margin-top:40px">Currículo não encontrado.<br><button type="button" class="btn btn-secondary" onclick="document.getElementById(\'ucPerfilPublico\').remove()">Fechar</button></div>'}},450);
+  /* leitura por QR/NFC: mostra só o currículo, bloqueando o restante do app */
+  document.body.classList.add("uc-so-curriculo");
+  if(!el("ucSoCurriculoCss")){var stC=document.createElement("style");stC.id="ucSoCurriculoCss";stC.textContent="body.uc-so-curriculo > *:not(#ucPerfilPublico){display:none !important}";document.head.appendChild(stC);}
+  var t=0,tm=setInterval(function(){t++;var a=lst("alunos").filter(function(x){return x.tokenPerfil===tk})[0];if(!a&&t>=60){clearInterval(tm);bx.innerHTML='<div style="text-align:center;margin-top:40px"><p>Não foi possível carregar este currículo agora.</p><p style="font-size:.8rem;opacity:.8">Verifique a conexão com a internet e tente de novo.</p><button type="button" class="btn btn-gold" onclick="location.reload()">Tentar de novo</button></div>';return;}if(a){clearInterval(tm);bx.innerHTML=window.ucIdentidadeAluno(a,tk)+'<div style="max-width:520px;margin:12px auto;display:flex;gap:8px;"><button type="button" class="btn btn-gold" onclick="ucImprimirCV()">Imprimir</button><button type="button" class="btn btn-secondary" onclick="document.getElementById(\'ucPerfilPublico\').remove()">Fechar</button></div>'}else if(t>=35){clearInterval(tm);bx.innerHTML='<div style="text-align:center;margin-top:40px">Currículo não encontrado.<br><button type="button" class="btn btn-secondary" onclick="document.getElementById(\'ucPerfilPublico\').remove()">Fechar</button></div>'}},450);
 };
 g.ucAbrirPerfilPublicoProf=function(){
   var v=el("ucPerfilPublico");if(v)v.remove();
@@ -27554,10 +27869,22 @@ function banner(t,c,dest,eq){
   d.onclick=function(){rm();if(dest&&dest.tab)g.ucIrPara(dest.tab,dest.sub,dest.alvoId)};
   setTimeout(rm,6000);
 }
+/* Quais avisos vão para o celular (notificação do sistema). Todos continuam aparecendo no app (sino e faixa).
+   Aluno: check-in, justificativa, advertência, avaliação, metas, mensagens e avisos do professor.
+   Professor (equipe): check-in, inscrições, relatórios de formação, treinos marcados e perguntas.
+   Erros do app, pendências e duplicados ficam só no app. */
+function podeEnviarPush(t,eq){
+  var s=String(t||"");
+  if(eq) return /^(Check-in|Nova inscrição|Relatório de formação|Treino marcado|Pergunta)/.test(s);
+  return /^(Check-in|Justificativa|Advertência|Avaliação liberada|Meta|Nova meta|Mensagem do professor|Aviso do professor|Pedido de treino|Resposta no pedido|Local do treino|Treinos de amanhã|Hoje você dá aula|Falta|Dandara · Desafios|Dandara$)/.test(s);
+}
 function notifUnif(t,c,dest,eq){
   var k=(eq?"E:":"A:")+t+"|"+c,now=Date.now();if(ultChave[k]&&now-ultChave[k]<20000)return;ultChave[k]=now;
   var d=dest||destinoDe(t,c,eq),arr=lerIn();arr.unshift({id:"n"+now,titulo:String(t||"Aviso"),corpo:String(c||""),destino:d,para:eq?"equipe":quem(),lida:false,em:new Date().toISOString()});grvIn(arr);badgeSino();
   banner(t,c,d,eq);g.tocarSomNotificacao();vibrar();
+  if(!podeEnviarPush(t,eq))return;
+  if(!eq&&!(typeof g.alunoLogado==="function"&&g.alunoLogado()))return;
+  if(eq&&!ehEq())return;
   try{if(g.AndroidAPI&&AndroidAPI.showNotification){AndroidAPI.showNotification(String(t),String(c));return}if("Notification"in g&&Notification.permission==="granted"&&g.notificacaoAtiva&&g.notificacaoAtiva())new Notification(String(t),{body:String(c)})}catch(e){}
 }
 g.pedirPermissaoNotificacao=function(){
@@ -27769,7 +28096,7 @@ body.uc-teia-dev #assistenteFab { display: flex !important; }
   }
   document.addEventListener('DOMContentLoaded', aplicar);
   aplicar();
-  setInterval(aplicar, 800);
+  setInterval(aplicar, 30000);
 })();
 </script>
 
@@ -27818,7 +28145,7 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
     var logada = typeof window.sessaoEquipe !== 'undefined' && !!window.sessaoEquipe;
     document.body.classList.toggle('uc-login-equipe', emAreaProtegida && !logada);
   }
-  setInterval(aplicar, 400);
+  setInterval(aplicar, 30000);
   document.addEventListener('DOMContentLoaded', aplicar);
   aplicar();
 })();
@@ -27907,7 +28234,7 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
   setInterval(function () {
     var tab = document.getElementById('tab5');
     if (tab && tab.classList.contains('active')) montar();
-  }, 1500);
+  }, 30000);
   document.addEventListener('DOMContentLoaded', montar);
 })();
 </script>
@@ -27941,7 +28268,7 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
     });
   }
   function atualizar() { moverSistemaParaAdm(); moverArquivo(); }
-  setInterval(atualizar, 1000);
+  setInterval(atualizar, 10000);
   document.addEventListener('DOMContentLoaded', atualizar);
   atualizar();
 })();
@@ -28730,7 +29057,8 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
       var achou = lista.some(function (a) { return a.tokenPerfil === tk; });
       var espera = Date.now() - t0;
       if (prof && achou) { clearInterval(timer); g.ucProfCheckinCodigo('?tk=' + tk); return; }
-      if ((!prof && espera > 4000) || (prof && espera > 10000)) { clearInterval(timer); g.ucAbrirPerfilPublico(tk); }
+      /* professor logado: valida o check-in da aula; visitante (ou sessão ainda carregando): currículo após 3 s */
+      if ((!prof && espera > 3000) || (prof && espera > 10000)) { clearInterval(timer); g.ucAbrirPerfilPublico(tk); }
     }, 300);
   };
 
@@ -28739,9 +29067,587 @@ body.uc-login-equipe #assistenteFab { display: none !important; }
     if (!a || !a.id) return base;
     var historia = '';
     try { historia = historiaCurriculo(a, ''); } catch (e) { console.warn('[UC história do currículo]', e); }
-    return historia + base + institucional();
+    var forma = '';
+    try { forma = formacaoCurriculo(a); } catch (e) { console.warn('[UC formação no currículo]', e); }
+    return historia + forma + base + institucional();
   };
   g.ucHistoriaCurriculo = historiaCurriculo;
+
+  /* Formação de professor no currículo: etapa atual e funções exercidas */
+  function formacaoDoAlunoCV(a) {
+    if (!a || !a.id) return null;
+    return (DB.listar('formacaoProfessor') || []).filter(function (x) { return x.alunoId === a.id && x.status === 'aprovado'; })[0] || null;
+  }
+  function etapaTxtCV(f) { return f.etapa === 'supervisao' ? 'dando aulas sob supervisão' : 'aprendendo a dar aula'; }
+  g.ucTextoEtapaFormacao = function (p) {
+    var f = formacaoDoAlunoCV(p); if (!f) return '';
+    return 'Formação de professor · ' + etapaTxtCV(f);
+  };
+  /* toda aula nova registra a etapa do aluno no momento em que foi dada */
+  (function () {
+    if (!DB || DB.salvar.__ucEtapaAula) return;
+    var base = DB.salvar.bind(DB);
+    DB.salvar = function (col, dados, id) {
+      if (col === 'aulasFormacao' && dados && !id && !dados.etapa) {
+        var f = formacaoDoAlunoCV({ id: dados.alunoId });
+        dados = Object.assign({}, dados, { etapa: (f && f.etapa === 'supervisao') ? 'supervisao' : 'aprendizado' });
+      }
+      return base(col, dados, id);
+    };
+    DB.salvar.__ucEtapaAula = true;
+  })();
+
+  function formacaoCurriculo(a) {
+    var f = formacaoDoAlunoCV(a); if (!f) return '';
+    var aulas = (DB.listar('aulasFormacao') || []).filter(function (x) { return x.alunoId === a.id && x.status === 'aprovado'; });
+    var pagas = aulas.filter(function (x) { return x.tipoAula === 'paga'; }).length;
+    var sup = aulas.filter(function (x) { return x.etapa === 'supervisao'; }).length;
+    var apr = aulas.filter(function (x) { return x.etapa !== 'supervisao'; }).length;
+    var min = aulas.reduce(function (s, x) { return s + (Number(x.duracaoMin) || 0); }, 0);
+    var desde = f.aprovadoEm ? dataBR(String(f.aprovadoEm).slice(0, 10)) : '';
+    var etapaEm = f.etapaEm ? dataBR(String(f.etapaEm).slice(0, 10)) : '';
+    var linhas = ['Atualmente ' + etapaTxtCV(f) + (desde ? ' desde ' + desde : '') +
+      (f.etapa === 'supervisao' && etapaEm ? ' (liberado pelo professor em ' + etapaEm + ')' : '') + '.'];
+    var funcoes = [];
+    if (apr) funcoes.push(apr + (apr === 1 ? ' aula de aprendizado' : ' aulas de aprendizado'));
+    if (sup) funcoes.push(sup + (sup === 1 ? ' aula sob supervisão' : ' aulas sob supervisão'));
+    if (pagas) funcoes.push(pagas + (pagas === 1 ? ' aula paga' : ' aulas pagas'));
+    if (funcoes.length) linhas.push('Funções exercidas: ' + funcoes.join(', ') + ' · ' + (Math.round(min / 6) / 10).toString().replace('.', ',') + ' h aceitas.');
+    return '<div class="uc-cv-sec"><h4>Formação de professor</h4>' + linhas.map(function (t) { return '<p>' + esc2(t) + '</p>'; }).join('') + '</div>';
+  }
+})(window);
+</script>
+
+<script id="ucScannerContinuo">
+/* Leitor contínuo de check-in (professor): câmera na aba Check-in, sem recarregar.
+   Segurança: o celular só registra com sessão de professor ativa; o token precisa ter 8+ caracteres aleatórios;
+   cada aluno tem um registro fixo por dia (id determinístico), então leituras repetidas não duplicam;
+   a regra final de quem pode gravar fica no banco (ver README de regras). */
+(function (g) {
+  var VERSAO_LIB = '2.3.8';
+  var LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/' + VERSAO_LIB + '/html5-qrcode.min.js';
+  var TRAVA_MS = 1500, TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
+  var scanner = null, carregandoLib = false, travas = {}, corTimer = null;
+
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function hoje() { return typeof g.dataLocalISO === 'function' ? g.dataLocalISO() : new Date().toISOString().slice(0, 10); }
+  function agoraHM() { return typeof g.horaLocalHM === 'function' ? g.horaLocalHM() : new Date().toTimeString().slice(0, 5); }
+  function equipeOk() { return !!(g.sessaoEquipe && ['professor', 'adm', 'dev'].indexOf(g.sessaoEquipe.papel) >= 0); }
+  function el(id) { return document.getElementById(id); }
+
+  /* token: aceita o link completo (?tk=...) ou o token puro */
+  function tokenDe(txt) {
+    txt = String(txt || '').trim();
+    var m = /[?&]tk=([A-Za-z0-9_-]+)/.exec(txt);
+    var t = m ? m[1] : txt;
+    return TOKEN_RE.test(t) ? t : null;
+  }
+
+  function feedback(tipo, texto) {
+    var box = el('ucScanStatus'); if (!box) return;
+    var cores = { ok: '#0f7a3f', err: '#8b1d2c', aviso: '#8a6d00', info: '#1d3c4a' };
+    box.style.background = cores[tipo] || cores.info;
+    box.style.color = '#fff';
+    box.textContent = texto;
+    clearTimeout(corTimer);
+    corTimer = setTimeout(function () { if (box) { box.style.background = ''; box.style.color = ''; } }, 2500);
+  }
+  function bipar() {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = ctx.createOscillator(), gn = ctx.createGain();
+      o.frequency.value = 880; gn.gain.value = 0.15;
+      o.connect(gn); gn.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.15);
+    } catch (e) {}
+  }
+  function vibrar() { try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {} }
+
+  function gravar(aluno, dia, nomeCurto) {
+    var aula = lst('aulasDoDia').filter(function (x) { return x.data === dia; })[0] || {};
+    /* id fixo por aluno e dia: uma nova leitura atualiza o mesmo registro e não duplica */
+    var id = 'pres_' + aluno.id + '_' + dia;
+    var dados = {
+      alunoId: aluno.id, alunoNome: aluno.nome || '', alunoApelido: aluno.apelido || '',
+      data: dia, hora: agoraHM(), tipo: 'carteirinha_qr_continuo', status: 'aprovado',
+      aulaDoDia: aula.tema || '', observacaoProfessor: 'Validado pelo professor (leitor contínuo)' + (aula.tema ? ' · Aula: ' + aula.tema : ''),
+      avaliadoPor: (g.sessaoEquipe && g.sessaoEquipe.nome) || 'Professor',
+      avaliadoEm: new Date().toISOString(), codigoValidacao: id.slice(-8).toUpperCase()
+    };
+    if (!aula.tema) dados.semAulaRegistrada = true;
+    return g.DB.salvar('presencas', dados, id).then(function () {
+      feedback('ok', '✅ ' + nomeCurto + ' — check-in confirmado');
+    }).catch(function () {
+      delete travas[aluno.tokenPerfil];
+      feedback('err', 'Não gravou: ' + nomeCurto + '. Leia de novo.');
+    });
+  }
+
+  function aoLer(txt) {
+    var tk = tokenDe(txt);
+    if (!tk) { feedback('err', 'QR não reconhecido'); return; }
+    var agora = Date.now();
+    if (travas[tk] && agora - travas[tk] < TRAVA_MS) return;
+    travas[tk] = agora;
+
+    var aluno = lst('alunos').filter(function (a) { return a.tokenPerfil === tk; })[0];
+    if (!aluno) { feedback('err', 'Aluno não encontrado'); return; }
+    var nome = aluno.apelido || aluno.nome || 'Aluno';
+    var dia = hoje();
+
+    if (!lst('aulasDoDia').some(function (x) { return x.data === dia; })) {
+      feedback('err', 'Registre a aula de hoje antes de validar'); return;
+    }
+    var jaOk = lst('presencas').some(function (p) { return p.alunoId === aluno.id && p.data === dia && p.status === 'aprovado'; });
+    if (jaOk) { feedback('aviso', nome + ' — já validado hoje'); return; }
+
+    /* feedback imediato; a gravação segue em segundo plano */
+    feedback('info', 'Validando ' + nome + '…');
+    bipar(); vibrar();
+    gravar(aluno, dia, nome);
+  }
+
+  function carregarLib(cb) {
+    if (g.Html5Qrcode) return cb();
+    if (carregandoLib) return;
+    carregandoLib = true;
+    var s = document.createElement('script');
+    s.src = LIB_URL;
+    s.onload = function () { carregandoLib = false; cb(); };
+    s.onerror = function () { carregandoLib = false; feedback('err', 'Leitor indisponível: sem internet?'); };
+    document.head.appendChild(s);
+  }
+
+  function setBotao(ligado) {
+    var b = el('ucScanBtn'); if (!b) return;
+    b.innerHTML = ligado ? '<i class="fas fa-stop"></i> Desligar leitor' : '<i class="fas fa-qrcode"></i> Ligar leitor';
+    b.className = ligado ? 'btn btn-secondary' : 'btn btn-gold';
+  }
+
+  function ligar() {
+    if (!equipeOk()) { feedback('err', 'Entre como professor'); return; }
+    if (!lst('aulasDoDia').some(function (x) { return x.data === hoje(); })) {
+      feedback('aviso', 'Registre a aula de hoje primeiro');
+      if (typeof g.ucAbrirEditarAulaDoDia === 'function') g.ucAbrirEditarAulaDoDia(null);
+      return;
+    }
+    carregarLib(function () {
+      if (scanner) return;
+      scanner = new g.Html5Qrcode('ucScanVideo');
+      scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, aoLer, function () {})
+        .then(function () { setBotao(true); feedback('info', 'Aponte para a carteirinha'); })
+        .catch(function () { scanner = null; feedback('err', 'Câmera indisponível. Use HTTPS e permita o acesso.'); });
+    });
+  }
+
+  function desligar() {
+    if (!scanner) return;
+    var s = scanner; scanner = null;
+    s.stop().then(function () { try { s.clear(); } catch (e) {} setBotao(false); feedback('info', 'Leitor desligado'); })
+      .catch(function () { setBotao(false); });
+  }
+
+  function montarCard() {
+    var tab = el('tab2');
+    if (!tab || el('ucScannerCard') || !equipeOk()) return;
+    var c = document.createElement('div');
+    c.id = 'ucScannerCard'; c.className = 'card';
+    c.innerHTML = '<h3><i class="fas fa-qrcode"></i> Leitor de check-in</h3>' +
+      '<p class="mini">Aponte para a carteirinha (PVC ou virtual). Um aluno por vez.</p>' +
+      '<div id="ucScanVideo" style="width:100%;max-width:340px;margin:0 auto;"></div>' +
+      '<div id="ucScanStatus" class="mini" style="text-align:center;padding:8px;border-radius:10px;margin-top:8px;">Leitor desligado</div>' +
+      '<div class="flex-btn" style="margin-top:8px;"><button id="ucScanBtn" class="btn btn-gold" type="button"><i class="fas fa-qrcode"></i> Ligar leitor</button></div>';
+    tab.insertBefore(c, tab.firstChild);
+    el('ucScanBtn').onclick = function () { if (scanner) desligar(); else ligar(); };
+  }
+
+  /* mantém o cartão de acordo com a sessão (some ao sair e para a câmera) */
+  setInterval(function () {
+    if (equipeOk()) montarCard();
+    else { var c = el('ucScannerCard'); if (c) { desligar(); c.remove(); } }
+  }, 2000);
+
+  g.ucScannerValidar = aoLer; /* para testes no console */
+})(window);
+</script>
+
+<script id="ucDestaquesAlunos">
+/* Alunos destaque: top 3 por presenças aprovadas nos últimos 30 dias (automático, sem admin). */
+(function (g) {
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function render() {
+    var box = document.getElementById('ucDestaquesLista'); if (!box) return;
+    var corte = new Date(); corte.setDate(corte.getDate() - 30);
+    var limite = iso(corte);
+    var contagem = {};
+    lst('presencas').forEach(function (p) {
+      if (p.status !== 'aprovado' || !p.alunoId || String(p.data || '') < limite) return;
+      contagem[p.alunoId] = (contagem[p.alunoId] || 0) + 1;
+    });
+    var top = lst('alunos')
+      .filter(function (a) { return a.ativo !== false && contagem[a.id]; })
+      .map(function (a) { return { nome: a.apelido || (a.nome || 'Aluno').split(' ')[0], n: contagem[a.id] }; })
+      .sort(function (x, y) { return y.n - x.n || x.nome.localeCompare(y.nome); })
+      .slice(0, 3);
+    if (window.ucRenderFixos && window.ucRenderFixos(box, 'destaques', 'presenças')) return;
+    if (!top.length) { box.innerHTML = '<p class="mini">Ainda sem presenças registradas nos últimos 30 dias.</p>'; return; }
+    var medal = ['🥇', '🥈', '🥉'];
+    var html = top.map(function (a, i) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--card-border);">' +
+        '<span><b>' + medal[i] + ' ' + esc2(a.nome) + '</b></span>' +
+        '<span class="pill">' + a.n + ' presença' + (a.n === 1 ? '' : 's') + '</span></div>';
+    }).join('');
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+  }
+  setTimeout(render, 1500);
+  setInterval(render, 60000);
+  g.ucRenderDestaques = render;
+})(window);
+</script>
+
+<script id="ucMelhoresNotas">
+/* Melhores notas: top 3 pela média das avaliações de cada aluno (mesma regra da aba Professor). */
+(function (g) {
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function notaAval(av) {
+    if (typeof g.mediaAvaliacao === 'function') { var v = Number(g.mediaAvaliacao(av)); return isNaN(v) ? null : v; }
+    if (av && av.notas && typeof av.notas === 'object') {
+      var vs = Object.keys(av.notas).map(function (k) { return Number(av.notas[k]); }).filter(function (x) { return !isNaN(x); });
+      return vs.length ? (vs.reduce(function (a, b) { return a + b; }, 0) / vs.length) / 10 : null;
+    }
+    return null;
+  }
+  function render() {
+    var box = document.getElementById('ucMelhoresNotasLista'); if (!box) return;
+    var porAluno = {};
+    lst('avaliacoes').forEach(function (av) {
+      if (!av.alunoId) return;
+      var n = notaAval(av); if (n === null) return;
+      (porAluno[av.alunoId] = porAluno[av.alunoId] || []).push(n);
+    });
+    var top = lst('alunos')
+      .filter(function (a) { return a.ativo !== false && porAluno[a.id] && porAluno[a.id].length; })
+      .map(function (a) {
+        var l = porAluno[a.id];
+        return { nome: a.apelido || (a.nome || 'Aluno').split(' ')[0], media: l.reduce(function (x, y) { return x + y; }, 0) / l.length, n: l.length };
+      })
+      .sort(function (x, y) { return y.media - x.media || x.nome.localeCompare(y.nome); })
+      .slice(0, 3);
+    if (window.ucRenderFixos && window.ucRenderFixos(box, 'melhores', 'média')) return;
+    if (!top.length) { box.innerHTML = '<p class="mini">Ainda sem avaliações registradas.</p>'; return; }
+    var medal = ['🥇', '🥈', '🥉'];
+    var html = top.map(function (a, i) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--card-border);">' +
+        '<span><b>' + medal[i] + ' ' + esc2(a.nome) + '</b></span>' +
+        '<span class="pill">média ' + a.media.toFixed(1).replace('.', ',') + ' · ' + a.n + ' aval.</span></div>';
+    }).join('');
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+  }
+  setTimeout(render, 1600);
+  setInterval(render, 60000);
+  g.ucRenderMelhoresNotas = render;
+})(window);
+</script>
+
+<script id="ucFormOQueFazer">
+/* Aluno em formação: "O que fazer" (aulas aguardando, avaliações recebidas e próxima ação). Atualiza só quando os dados mudam. */
+(function (g) {
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dBR(s) { return s ? esc2(String(s).slice(0, 10).split('-').reverse().join('/')) : '—'; }
+  function hoje() { return typeof g.dataLocalISO === 'function' ? g.dataLocalISO() : new Date().toISOString().slice(0, 10); }
+  function alunoAtual() { try { return typeof g.alunoLogado === 'function' ? g.alunoLogado() : null; } catch (e) { return null; } }
+  function render() {
+    var a = alunoAtual();
+    var card = document.getElementById('ucFormOQueFazer');
+    var formacao = a && lst('formacaoProfessor').some(function (f) { return f.alunoId === a.id && f.status === 'aprovado'; });
+    if (!formacao) { if (card) card.remove(); return; }
+    var painel = document.getElementById('cardAlunoPainel');
+    if (!card) {
+      if (!painel) return;
+      card = document.createElement('div');
+      card.id = 'ucFormOQueFazer'; card.className = 'card'; card.setAttribute('data-ucsec', 'formacao');
+      card.style.border = '1px solid var(--gold)';
+      var ref = document.getElementById('ucFormacaoDetalheBox') || painel.firstChild;
+      painel.insertBefore(card, ref ? ref.nextSibling : painel.firstChild);
+    }
+    var aulas = lst('aulasFormacao').filter(function (x) { return x.alunoId === a.id; });
+    var aguardando = aulas.filter(function (x) { return x.status === 'pendente' || x.status === 'aberta'; });
+    var avs = lst('avaliacoesAulas').filter(function (v) { return v.alunoId === a.id; })
+      .sort(function (x, y) { return String(y.dataAula || '').localeCompare(String(x.dataAula || '')); });
+    var temHoje = aulas.some(function (x) { return x.data === hoje() && x.status !== 'treino'; });
+    var proxima = 'Nenhuma pendência. Continue a formação.';
+    if (aguardando.some(function (x) { return x.status === 'aberta'; })) proxima = 'Finalize a aula em andamento.';
+    else if (aguardando.length) proxima = 'Aguarde o professor aceitar sua aula.';
+    else if (!temHoje) proxima = 'Se hoje é dia de aula, faça o check-in com a carteirinha.';
+    var recentes = avs.slice(0, 3).map(function (v) {
+      return '<div style="padding:6px 0;border-bottom:1px solid var(--card-border);">' +
+        '<b>' + dBR(v.dataAula) + '</b> · média <b>' + String(v.media).replace('.', ',') + '</b>' +
+        (v.melhorar ? '<div class="mini">Melhorar: ' + esc2(v.melhorar) + '</div>' : '') +
+        (v.orientacoes ? '<div class="mini">Orientação: ' + esc2(v.orientacoes) + '</div>' : '') + '</div>';
+    }).join('') || '<p class="mini">Nenhuma avaliação recebida ainda.</p>';
+    var html = '<h3><i class="fas fa-list-check"></i> O que fazer</h3>' +
+      '<p class="mini"><b>Próxima ação:</b> ' + esc2(proxima) + '</p>' +
+      '<p class="mini"><b>Aulas aguardando:</b> ' + aguardando.length + '</p>' +
+      '<p class="mini" style="margin:8px 0 4px;"><b>Avaliações recebidas</b></p>' + recentes;
+    if (card.__h !== html) { card.__h = html; card.innerHTML = html; }
+  }
+  setTimeout(render, 1800);
+  g.DB.listeners['*'] = g.DB.listeners['*'] || [];
+  g.DB.listeners['*'].push(function () { setTimeout(render, 0); });
+  g.ucRenderOQueFazer = render;
+})(window);
+</script>
+
+<script id="ucPendenciasDescricao">
+/* Aulas sem descrição: o professor precisa ajustar. Cartão fixo no topo do painel do professor (não pode ser ocultado). */
+(function (g) {
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dBR(s) { return s ? esc2(String(s).slice(0, 10).split('-').reverse().join('/')) : '—'; }
+  function ehProf() { return !!(g.sessaoEquipe && ['professor', 'adm', 'dev'].indexOf(g.sessaoEquipe.papel) >= 0); }
+  function vazio(v) { return !String(v == null ? '' : v).trim(); }
+
+  function pendencias() {
+    var out = [];
+    lst('aulasDoDia').forEach(function (x) { if (vazio(x.tema)) out.push({ col: 'aulasDoDia', id: x.id, campo: 'tema', rotulo: 'Aula do dia', data: x.data, nome: '' }); });
+    lst('aulasFormacao').forEach(function (x) {
+      if (x.status === 'recusada' || x.status === 'aberta') return;
+      if (vazio(x.descricao)) out.push({ col: 'aulasFormacao', id: x.id, campo: 'descricao', rotulo: 'Aula de formação', data: x.data, nome: x.alunoNome || '' });
+    });
+    lst('aulasConteudo').forEach(function (x) { if (vazio(x.texto)) out.push({ col: 'aulasConteudo', id: x.id, campo: 'texto', rotulo: 'Conteúdo de aula', data: x.criadoEm, nome: x.titulo || '' }); });
+    return out;
+  }
+
+  g.ucAjustarDescricao = function (col, id, campo) {
+    var item = lst(col).filter(function (x) { return x.id === id; })[0];
+    if (!item) return;
+    var atual = item[campo] || '';
+    g.abrirModal('Ajustar descrição da aula',
+      '<p class="mini">Descreva o que foi ou será a aula. Este campo é obrigatório.</p>' +
+      '<label class="campo-label" for="ucAjDesc">Descrição da aula *</label>' +
+      '<textarea id="ucAjDesc" rows="4">' + esc2(atual) + '</textarea>',
+      '<button class="btn btn-gold" type="button" onclick="ucSalvarAjusteDescricao(\'' + col + '\',\'' + id + '\',\'' + campo + '\')"><i class="fas fa-save"></i> Salvar descrição</button>');
+  };
+  g.ucSalvarAjusteDescricao = function (col, id, campo) {
+    var v = String((document.getElementById('ucAjDesc') || {}).value || '').trim();
+    if (!v) { if (g.mostrarToast) g.mostrarToast('A descrição não pode ficar vazia.', 'erro'); return; }
+    var dados = {}; dados[campo] = v; dados.ajustadoEm = new Date().toISOString();
+    g.DB.salvar(col, dados, id).then(function () {
+      if (g.fecharModal) g.fecharModal();
+      if (g.mostrarToast) g.mostrarToast('Descrição salva.');
+      render();
+    }).catch(function () { if (g.mostrarToast) g.mostrarToast('Não foi possível salvar.', 'erro'); });
+  };
+
+  function render() {
+    var box = document.getElementById('ucPendenciasDescricao');
+    if (!ehProf()) { if (box) box.remove(); return; }
+    var lista = pendencias();
+    var painel = document.getElementById('conteudoProfessor') || document.getElementById('tab4');
+    if (!lista.length) { if (box) box.remove(); return; }
+    if (!box) {
+      if (!painel) return;
+      box = document.createElement('div');
+      box.id = 'ucPendenciasDescricao'; box.className = 'card';
+      box.style.border = '2px solid #e74c3c';
+      painel.insertBefore(box, painel.firstChild);
+    }
+    var linhas = lista.slice(0, 20).map(function (p) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--card-border);">' +
+        '<span class="mini"><b>' + esc2(p.rotulo) + '</b>' + (p.nome ? ' · ' + esc2(p.nome) : '') + ' · ' + dBR(p.data) + '</span>' +
+        '<button class="btn btn-mini" type="button" onclick="ucAjustarDescricao(\'' + p.col + '\',\'' + p.id + '\',\'' + p.campo + '\')"><i class="fas fa-pen"></i> Ajustar</button></div>';
+    }).join('');
+    var html = '<h3 style="color:#ef9a9a;"><i class="fas fa-triangle-exclamation"></i> Aulas sem descrição (' + lista.length + ')</h3>' +
+      '<p class="mini">Ajuste a descrição de cada aula. O app exige a descrição em toda aula.</p>' + linhas +
+      (lista.length > 20 ? '<p class="mini">Mostrando 20 de ' + lista.length + '.</p>' : '');
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+  }
+
+  setTimeout(render, 1900);
+  g.DB.listeners['*'] = g.DB.listeners['*'] || [];
+  g.DB.listeners['*'].push(function () { setTimeout(render, 0); });
+  g.ucRenderPendenciasDescricao = render;
+})(window);
+</script>
+
+<script id="ucAjustesDestaques">
+/* Ajuste dos cartões Melhores notas e Alunos destaque pelo professor: critérios visíveis e até 3 alunos fixados em cada cartão. */
+(function (g) {
+  var CRIT = {
+    melhores: 'Melhores notas: média das avaliações de cada aluno (cada critério de 0 a 10, média por avaliação).',
+    destaques: 'Alunos destaque: presenças aprovadas nos últimos 30 dias (mais presenças primeiro; empate por nome).'
+  };
+  var ROT = { melhores: 'Melhores notas', destaques: 'Alunos destaque' };
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function cfg() { return lst('config').filter(function (x) { return x.id === 'destaques'; })[0] || {}; }
+  function ehProf() { return !!(g.sessaoEquipe && ['professor', 'adm', 'dev'].indexOf(g.sessaoEquipe.papel) >= 0); }
+
+  /* usado pelos cartões: devolve true se desenhou a lista fixada pelo professor */
+  g.ucRenderFixos = function (box, chave, unidade) {
+    var ids = cfg()[chave];
+    if (!Array.isArray(ids) || !ids.length) return false;
+    var alunos = lst('alunos');
+    var medal = ['🥇', '🥈', '🥉'];
+    var html = ids.slice(0, 3).map(function (id, i) {
+      var a = alunos.filter(function (x) { return x.id === id; })[0];
+      if (!a) return '';
+      var nome = a.apelido || (a.nome || 'Aluno').split(' ')[0];
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--card-border);">' +
+        '<span><b>' + medal[i] + ' ' + esc2(nome) + '</b></span><span class="pill">fixado pelo professor</span></div>';
+    }).join('');
+    if (!html) return false;
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+    return true;
+  };
+
+  function alunosAtivos() { return lst('alunos').filter(function (a) { return a.ativo !== false; }).sort(function (x, y) { return String(x.nome || '').localeCompare(String(y.nome || '')); }); }
+
+  g.ucAjustarDestaque = function (chave) {
+    var atuais = Array.isArray(cfg()[chave]) ? cfg()[chave] : [];
+    var lista = alunosAtivos().map(function (a) {
+      var marc = atuais.indexOf(a.id) >= 0 ? ' checked' : '';
+      return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;"><input type="checkbox" class="ucFixChk" value="' + esc2(a.id) + '"' + marc + '> ' + esc2(a.apelido || a.nome || 'Aluno') + '</label>';
+    }).join('') || '<p class="mini">Nenhum aluno cadastrado.</p>';
+    g.abrirModal('Ajustar ' + ROT[chave],
+      '<p class="mini">' + esc2(CRIT[chave]) + '</p>' +
+      '<p class="mini">Marque até 3 alunos para fixar. Sem marcação, o cartão volta a ser automático.</p>' + lista,
+      '<button class="btn btn-gold" type="button" onclick="ucSalvarAjusteDestaque(\'' + chave + '\')"><i class="fas fa-save"></i> Salvar</button>' +
+      '<button class="btn btn-secondary" type="button" onclick="ucSalvarAjusteDestaque(\'' + chave + '\', true)">Voltar ao automático</button>');
+  };
+
+  g.ucSalvarAjusteDestaque = function (chave, limpar) {
+    var marcados = limpar ? [] : Array.prototype.map.call(document.querySelectorAll('.ucFixChk:checked'), function (c) { return c.value; });
+    if (marcados.length > 3) { if (g.mostrarToast) g.mostrarToast('Escolha no máximo 3 alunos.', 'erro'); return; }
+    var c = cfg(); c[chave] = marcados;
+    g.DB.salvar('config', { melhores: c.melhores || [], destaques: c.destaques || [], ajustadoEm: new Date().toISOString() }, 'destaques').then(function () {
+      if (g.fecharModal) g.fecharModal();
+      if (g.mostrarToast) g.mostrarToast('Cartão "' + ROT[chave] + '" atualizado.');
+      if (g.ucRenderMelhoresNotas) g.ucRenderMelhoresNotas();
+      if (g.ucRenderDestaques) g.ucRenderDestaques();
+    }).catch(function () { if (g.mostrarToast) g.mostrarToast('Não foi possível salvar.', 'erro'); });
+  };
+
+  function render() {
+    var box = document.getElementById('ucAjustesDestaques');
+    if (!ehProf()) { if (box) box.remove(); return; }
+    var painel = document.getElementById('conteudoProfessor') || document.getElementById('tab4');
+    if (!box) {
+      if (!painel) return;
+      box = document.createElement('div');
+      box.id = 'ucAjustesDestaques'; box.className = 'card'; box.style.border = '1px solid var(--gold)';
+      painel.insertBefore(box, painel.firstChild);
+    }
+    var html = '<h3 style="color:var(--gold);"><i class="fas fa-sliders"></i> Cartões de destaque</h3>' +
+      '<p class="mini">' + esc2(CRIT.melhores) + '</p><p class="mini">' + esc2(CRIT.destaques) + '</p>' +
+      '<div class="flex-btn" style="flex-wrap:wrap;">' +
+      '<button class="btn btn-secondary btn-mini" type="button" onclick="ucAjustarDestaque(\'melhores\')"><i class="fas fa-medal"></i> Ajustar Melhores notas</button>' +
+      '<button class="btn btn-secondary btn-mini" type="button" onclick="ucAjustarDestaque(\'destaques\')"><i class="fas fa-star"></i> Ajustar Alunos destaque</button></div>';
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+  }
+  setTimeout(render, 2000);
+  g.DB.listeners['*'] = g.DB.listeners['*'] || [];
+  g.DB.listeners['*'].push(function () { setTimeout(render, 0); });
+})(window);
+</script>
+
+<script id="ucIdentidadeAluno">
+/* Carteira de identificação do aluno (ao ler QR/NFC). Sem QR e sem NFC na tela.
+   O aluno escolhe quais campos aparecem; por padrão: apelido, graduação, tempo de capoeira e situação de formação. */
+(function (g) {
+  var PADRAO = { apelido: true, graduacao: true, tempo: true, formacao: true, nascimento: false };
+  var ROTULOS = { apelido: 'Apelido', graduacao: 'Graduação', tempo: 'Tempo de capoeira', formacao: 'Situação de formação (se houver)', nascimento: 'Data de nascimento' };
+  function lst(c) { try { var l = g.DB.listar(c); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function esc2(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function entidade() { return lst('config').filter(function (x) { return x.id === 'entidade'; })[0] || {}; }
+  function formacaoDo(a) { return lst('formacaoProfessor').filter(function (f) { return f.alunoId === a.id && f.status === 'aprovado'; })[0] || null; }
+  function campos(a) { return Object.assign({}, PADRAO, a.carteiraCampos || {}); }
+
+  g.ucIdentidadeAluno = function (a, tk) {
+    var c = campos(a), ent = entidade();
+    var cnpj = esc2(ent.cnpj || '59.037.885/0001-46');
+    var apelido = a.apelido || (a.nome || 'Aluno').split(' ')[0];
+    var anos = a.anosCapoeira != null ? (String(a.anosCapoeira) + (String(a.anosCapoeira) === '1' ? ' ano' : ' anos')) : '—';
+    var form = formacaoDo(a);
+    var etapa = form ? (form.etapa === 'supervisao' ? 'Formação de professor — dando aulas sob supervisão' : 'Formação de professor — aprendendo a dar aula') : '';
+    var nasc = a.dataNascimento || a.nascimento || '';
+    var linhas = '';
+    var campo = function (rot, val) {
+      return '<div style="margin-bottom:8px;"><div style="font-size:.62rem;color:#556;letter-spacing:.04em;text-transform:uppercase;">' + rot + '</div>' +
+        '<div style="font-size:1rem;font-weight:700;color:#14201a;">' + val + '</div></div>';
+    };
+    if (c.apelido) linhas += campo('Apelido', esc2(apelido));
+    if (c.graduacao) linhas += campo('Graduação', esc2(a.graduacao || '—'));
+    if (c.tempo) linhas += campo('Tempo de capoeira', esc2(anos));
+    if (c.nascimento && nasc) linhas += campo('Data de nascimento', esc2(nasc));
+    var selo = (c.formacao && form) ? '<div style="margin-top:6px;padding:6px 8px;background:#fff7d6;border:1px solid #c9a227;border-radius:8px;font-size:.8rem;font-weight:700;">' + esc2(etapa) + '</div>' : '';
+    var foto = a.foto ? '<img src="' + esc2(a.foto) + '" alt="Foto" style="width:100%;height:100%;object-fit:cover;">'
+      : '<svg viewBox="0 0 100 120" style="width:100%;height:100%;"><rect width="100" height="120" fill="#d9dfd9"/><circle cx="50" cy="45" r="22" fill="#9aa69a"/><path d="M15 120 Q50 50 85 120" fill="#9aa69a"/></svg>';
+    var logo = (typeof g.logoUni === 'function' && g.logoUni()) ? '<img src="' + esc2(g.logoUni()) + '" alt="Logo" style="width:54px;height:54px;object-fit:contain;">' : '';
+    var eu = (g.alunoLogado && typeof g.alunoLogado === 'function') ? g.alunoLogado() : null;
+    var podeEscolher = eu && eu.id === a.id;
+    return '<div style="max-width:520px;margin:10px auto;font-family:system-ui,sans-serif;">' +
+      '<div style="background:linear-gradient(135deg,#f7f2e2,#e6efe3);border:2px solid #1d6b43;border-radius:14px;overflow:hidden;color:#14201a;box-shadow:0 6px 18px rgba(0,0,0,.35);">' +
+        '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1d6b43;color:#fff;">' + logo +
+          '<div><div style="font-weight:800;font-size:1rem;">UNIVERSO RAÍZES DO BRASIL</div>' +
+          '<div style="font-size:.7rem;opacity:.9;">Associação Cultural e Desportiva de Capoeira</div>' +
+          '<div style="font-size:.68rem;opacity:.85;">Centro de Cultura e Pesquisa de Capoeira na Pequena África</div></div></div>' +
+        '<div style="text-align:center;font-weight:800;letter-spacing:.08em;padding:8px 10px 0;color:#1d6b43;">CARTEIRA DE ALUNO</div>' +
+        '<div style="display:flex;gap:14px;padding:12px 14px;">' +
+          '<div style="width:92px;height:112px;border:1px solid #1d6b43;border-radius:6px;overflow:hidden;flex-shrink:0;background:#fff;">' + foto + '</div>' +
+          '<div style="flex:1;">' + linhas + selo + '</div></div>' +
+        '<div style="padding:8px 14px 12px;border-top:1px dashed #1d6b43;font-size:.72rem;line-height:1.4;">' +
+          '<b>CNPJ:</b> ' + cnpj + '<br><b>Documento não oficial</b> · identificação de aluno da equipe.' +
+        '</div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn btn-gold" onclick="ucVerCurriculoPublico(\'' + esc2(tk) + '\')"><i class="fas fa-file-lines"></i> Ver currículo</button>' +
+        (podeEscolher ? '<button type="button" class="btn btn-secondary" onclick="ucEscolherCamposCarteira(\'' + esc2(tk) + '\')"><i class="fas fa-sliders"></i> O que aparece</button>' : '') +
+        '<button type="button" class="btn btn-secondary" onclick="document.getElementById(\'ucPerfilPublico\')&&document.getElementById(\'ucPerfilPublico\').remove();document.body.classList.remove(\'uc-so-curriculo\')">Fechar</button>' +
+      '</div></div>';
+  };
+
+  /* o próprio aluno escolhe o que aparece na carteira */
+  g.ucEscolherCamposCarteira = function (tk) {
+    var a = lst('alunos').filter(function (x) { return x.tokenPerfil === tk; })[0];
+    if (!a) return;
+    var c = campos(a);
+    var itens = Object.keys(ROTULOS).map(function (k) {
+      return '<label style="display:flex;gap:8px;align-items:center;padding:6px 0;"><input type="checkbox" class="ucCampoCart" value="' + k + '"' + (c[k] ? ' checked' : '') + '> ' + esc2(ROTULOS[k]) + '</label>';
+    }).join('');
+    g.abrirModal('O que aparece na minha carteira',
+      '<p class="mini">Você escolhe o que aparece na carteira de aluno. Nada é mostrado sem a sua escolha.</p>' + itens,
+      '<button class="btn btn-gold" type="button" onclick="ucSalvarCamposCarteira(\'' + esc2(tk) + '\')"><i class="fas fa-save"></i> Salvar</button>');
+  };
+  g.ucSalvarCamposCarteira = function (tk) {
+    var a = lst('alunos').filter(function (x) { return x.tokenPerfil === tk; })[0];
+    if (!a) return;
+    var novo = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.ucCampoCart'), function (el) { novo[el.value] = el.checked; });
+    g.DB.salvar('alunos', { carteiraCampos: novo }, a.id).then(function () {
+      if (g.fecharModal) g.fecharModal();
+      if (g.mostrarToast) g.mostrarToast('Carteira atualizada.');
+      var bx = document.getElementById('ucPerfilPublico');
+      if (bx) { a.carteiraCampos = novo; bx.innerHTML = g.ucIdentidadeAluno(a, tk); }
+    }).catch(function () { if (g.mostrarToast) g.mostrarToast('Não foi possível salvar.', 'erro'); });
+  };
+
+  /* currículo público (botão "Ver currículo") */
+  g.ucVerCurriculoPublico = function (tk) {
+    var bx = document.getElementById('ucPerfilPublico'); if (!bx) return;
+    var a = lst('alunos').filter(function (x) { return x.tokenPerfil === tk; })[0];
+    if (!a || typeof g.htmlCVAluno !== 'function') return;
+    bx.innerHTML = '<div style="max-width:520px;margin:10px auto;">' + g.htmlCVAluno(a, '') +
+      '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">' +
+      '<button type="button" class="btn btn-secondary" onclick="ucVoltarIdentidadePublica(\'' + esc2(tk) + '\')"><i class="fas fa-id-card"></i> Voltar à carteira</button></div></div>';
+  };
+  g.ucVoltarIdentidadePublica = function (tk) {
+    var bx = document.getElementById('ucPerfilPublico'); if (!bx) return;
+    var a = lst('alunos').filter(function (x) { return x.tokenPerfil === tk; })[0];
+    if (a) bx.innerHTML = g.ucIdentidadeAluno(a, tk);
+  };
 })(window);
 </script>
 </body>
