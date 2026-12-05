@@ -313,19 +313,7 @@ window.UCStore={
           <label class="field"><span>Estágio supervisionado (h)</span><input id="fDocEst" placeholder="Ex.: 20"></label>
           <button class="btn btn-gold" onclick="gerarCertFormacao()"><i class="fa-solid fa-certificate"></i> Gerar documento</button>
           <div id="fCertPrevia" style="margin-top:10px"></div>
-          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-            <b style="display:block;margin-bottom:8px"><i class="fa-solid fa-clipboard-check"></i> Lançar avaliação ou formação</b>
-            <label class="field"><span>Tipo de lançamento</span><select id="fLancTipo"><option value="avaliacao_semanal">Avaliação semanal</option><option value="avaliacao_semestral">Avaliação semestral</option><option value="avaliacao_anual">Avaliação anual</option><option value="aptidao">Aptidão para dar aula</option><option value="formacao">Aula / atividade de formação</option></select></label>
-            <label class="field"><span>Título</span><input id="fLancTitulo" placeholder="Ex.: Avaliação semanal – Toques de Angola"></label>
-            <label class="field"><span>Data</span><input id="fLancData" type="date"></label>
-            <div class="ucNota" style="margin-bottom:12px"><button type="button" class="ucNome" aria-pressed="false" onclick="ucNotaToggle(this)"><span>Nota (0 a 100, só para avaliações)</span><small class="ucDica">toque para avaliar</small></button><div class="ucLinha"><input id="fLancNota" type="range" min="0" max="100" step="5" value="0" data-t="" disabled oninput="ucNotaInput(this)"><b class="ucVal">—</b></div></div>
-            <label class="field"><span>Resultado / status (aptidão ou formação)</span><input id="fLancResultado" placeholder="Ex.: Apto(a) / Em andamento"></label>
-            <label class="field"><span>Periodicidade (aptidão)</span><input id="fLancPeriodo" placeholder="Ex.: Semestral"></label>
-            <label class="field"><span>Critérios avaliados</span><input id="fLancCriterios" placeholder="Ex.: Fundamentos, Musicalidade, Roda"></label>
-            <label class="field"><span>Observações para o aluno</span><textarea id="fLancObs" rows="3" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1"></textarea></label>
-            <button class="btn btn-primary" type="button" onclick="lancarAvaliacaoAluno()"><i class="fa-solid fa-paper-plane"></i> Lançar e notificar aluno</button>
-            <div id="fLancMsg" class="msg"></div>
-          </div>
+          
         </div>
         <div class="grid2"><button class="btn btn-primary" onclick="salvarFicha()">Salvar ficha</button><button class="btn" onclick="fecharFicha()">Fechar</button></div>
         <div id="fMsg" class="msg"></div>
@@ -1297,7 +1285,7 @@ async function lancarAvaliacaoAluno(){
 }
 async function lancarAvaliacaoAba(){
   const id=$("avAluno")?$("avAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   if(!a){ if($("avMsg")){ $("avMsg").textContent="Escolha um aluno."; $("avMsg").className="msg erro"; } return; }
   return gravarLancamento("av",{id:a.id,nome:a.nome||a.apelido||""},"avMsg");
 }
@@ -1363,8 +1351,8 @@ function avAluSelecionado(){
   carregarLancamentosAba();
 }
 function avAtualizarPainel(){
-  const id=$("avSemAluno")?$("avSemAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const id=avAlunoSelecionadoId();
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   const emForm=!!(a&&a.emFormacao);
   if($("avSemPanel")) $("avSemPanel").classList.toggle("hidden",emForm);
 }
@@ -1420,8 +1408,8 @@ function avSemCalcular(){
   $("avSemResultado").innerHTML='<div class="res"><b>Média técnica:</b> '+(mediaTec??"—")+' · <b>Média musical:</b> '+(mediaMus??"—")+' · <b>Frequência:</b> '+(freq??"—")+' aula(s)/semana<br><b>Apto pela regra:</b> '+(apto?"Sim":"Não")+' · <b>Corda sugerida:</b> '+esc(cordaSug)+'<div style="margin-top:6px"><b>Motivos:</b>'+li(motivos)+'<b>Avisos:</b>'+li(avisos)+'</div></div>';
 }
 async function avSemSalvar(){
-  const id=$("avSemAluno")?$("avSemAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const id=avAlunoSelecionadoId();
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   if(!a){ $("avSemResultado").textContent="Escolha o aluno antes de salvar."; $("avSemResultado").className="msg erro"; return; }
   avSemCalcular();
   const r=window.__avSemUlt;
@@ -1471,7 +1459,7 @@ function avEnsinoCalcular(){
 }
 async function avEnsinoSalvar(){
   const id=$("efAluno")?$("efAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   if(!a){ $("avEnsResultado").textContent="Escolha o aluno."; $("avEnsResultado").className="msg erro"; return; }
   avEnsinoCalcular();
   const r=window.__avEnsUlt, agora=new Date().toISOString();
@@ -1892,8 +1880,8 @@ function avSemMontarDoc(id,a){
 }
 window.avSemSalvar=async function(){
   const msg=$("avSemResultado");
-  const id=$("avSemAluno")?$("avSemAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const id=avAlunoSelecionadoId();
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   if(!a){ msg.textContent="Escolha o aluno antes de salvar."; msg.className="msg erro"; return; }
   const doc=avSemMontarDoc(id,a), agora=new Date().toISOString();
   try{
@@ -1911,8 +1899,8 @@ window.avSemSalvar=async function(){
 };
 window.avEnsinoSalvar=async function(){
   const msg=$("avEnsResultado");
-  const id=$("avSemAluno")?$("avSemAluno").value:"";
-  const a=(alunos||[]).find(x=>x.id===id);
+  const id=avAlunoSelecionadoId();
+  const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
   if(!a){ msg.textContent="Escolha o aluno."; msg.className="msg erro"; return; }
   avEnsinoCalcular();
   const r=window.__avEnsUlt, agora=new Date().toISOString();
@@ -1932,6 +1920,16 @@ window.avEnsinoSalvar=async function(){
     msg.className="msg ok"; publicarAlteracao(id).catch(()=>{}); carregarLancamentosAba();
   }catch(e){ console.warn(e); msg.textContent="Não foi possível salvar. Tente de novo."; msg.className="msg erro"; }
 };
+</script>
+<script>
+/* ===== Seleção única de aluno nos painéis de avaliação ===== */
+function avAlunoSelecionadoId(){
+  const a=avAlunoSelecionadoId();
+  if(a) return a;
+  const b=$("avAluno")?$("avAluno").value:"";
+  if(b) return b;
+  return (typeof alAtual!=="undefined"&&alAtual)?alAtual.id:"";
+}
 </script>
 </body>
 </html>
