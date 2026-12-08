@@ -10976,8 +10976,7 @@ function pararQr(){
   const v=$("qrVideo"); if(v){ v.srcObject=null; v.classList.add("hidden"); }
 }
 let nfcCtl=null;
-async function ligarNfc(on){
-  if(nfcCtl){ try{ nfcCtl.abort(); }catch(e){} nfcCtl=null; }
+async function ligarNfc(on){ if(!on){ if(nfcCtl){ try{ nfcCtl.abort(); }catch(e){} nfcCtl=null; } $("nfcTxt").textContent="Desligado"; return; } if(!(aulaAtual&&aulaAtual.ativo)){ $("nfcSw").checked=false; $("nfcTxt").textContent="Abra a aula (Ativar check-in) antes de ligar o NFC."; return; } if(nfcCtl){ try{ nfcCtl.abort(); }catch(e){} nfcCtl=null; }
   if(!on){ $("nfcTxt").textContent="Desligado"; return; }
   if(!("NDEFReader" in window)){ $("nfcSw").checked=false; $("nfcTxt").textContent="NFC indisponível neste navegador."; return; }
   try{
@@ -11513,6 +11512,15 @@ async function gerarCertFormacao(){
   if($("fMsg")){ $("fMsg").textContent="Documento gerado e salvo em arquivos."; $("fMsg").className="msg ok"; }
   publicarAlteracao(alAtual.id).catch(()=>{});
 }
+async function ucAulaDoAluno(id){
+  const aberta=String((aulaAtual&&aulaAtual.modalidade)||"");
+  try{
+    const s=await db.collection("presencas").where("alunoId","==",String(id)).get();
+    const ps=s.docs.map(d=>d.data()).filter(p=>p.aulaDoDia&&p.status!=="rejeitado");
+    ps.sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
+    return ps.length?String(ps[0].aulaDoDia):aberta;
+  }catch(e){ return aberta; }
+}
 async function gravarLancamento(p,alvo,msgId){
   const v=(x)=>{ const e=$(p+x); if(!e) return ""; if(e.type==="range"&&!e.dataset.t) return ""; return e.value.trim(); };
   const tipo=v("Tipo")||"avaliacao_semanal";
@@ -11540,8 +11548,7 @@ async function gravarLancamento(p,alvo,msgId){
     doc=Object.assign({},base,{titulo:t,descricao:obs,status:resultado||"Registrada"});
     msg="Nova atividade de formação lançada: "+t+"."+(obs?" "+obs:"");
   }
-  try{
-    await db.collection(col).add(doc);
+  try{ if(col==="avaliacoes"&&doc.subtipo==="semanal"){ doc.aulaDoDia=await ucAulaDoAluno(alvo.id); } await db.collection(col).add(doc);
     await db.collection("notificacoes").add({alunoId:alvo.id,mensagem:msg,tipo:col,criadoEm:agora,lida:false});
     ["Titulo","Nota","Resultado","Periodo","Criterios","Obs"].forEach(x=>{const e=$(p+x); if(!e) return; if(e.type==="range") ucNotaReset(e); else e.value="";});
     mostrar("Lançado e aluno notificado.","ok");

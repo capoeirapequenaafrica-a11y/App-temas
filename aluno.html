@@ -3696,7 +3696,12 @@ async function pubCarregarCurriculo(){
   function liberado(){
     box().classList.remove("hidden");
     box().innerHTML='<div class="panel"><h3>Check-in dos alunos</h3><p class="muted">O professor solicitou. Marque a presença dos alunos.</p>'
+      +'<div class="panel" style="margin:8px 0"><h3>Leitura em lote</h3><small class="muted">Aproxime os QR um por um. Cada aluno é contado uma vez na aula.</small>'
+      +'<video id="ucLoteVideo" playsinline muted style="width:100%;border-radius:12px;background:#000;margin-top:8px"></video>'
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" type="button" onclick="ucLoteLigar()">Ligar leitura</button><button class="btn" type="button" onclick="ucLoteDesligar()">Desligar</button></div>'
+      +'<p id="ucLoteContagem"><b>0 presente(s) nesta leitura</b></p><p id="ucLoteMsg" class="msg"></p></div>'
       +'<input id="ucAuxBusca" placeholder="Buscar aluno pelo apelido ou nome" oninput="ucAuxRender()" style="width:100%">'
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" onclick="ucAuxMarcarTodos()">Marcar todos</button><button class="btn btn-primary" type="button" onclick="ucAuxLote()">Registrar marcados</button></div>'
       +'<div id="ucAuxLista" style="margin-top:8px"></div><p id="ucAuxMsg" class="msg"></p></div>';
     carregarLista();
   }
@@ -3715,8 +3720,65 @@ async function pubCarregarCurriculo(){
     var termo=(document.getElementById("ucAuxBusca").value||"").toLowerCase().trim();
     var itens=lista.filter(function(a){return !termo||String(a.apelido||"").toLowerCase().indexOf(termo)>=0||String(a.nome||"").toLowerCase().indexOf(termo)>=0;});
     l.innerHTML=itens.length?itens.map(function(a){
-      return '<div class="row"><div><b>'+esc4(a.apelido||a.nome||"Aluno")+'</b><small>'+(a.emFormacao?'Em formação':'')+'</small></div><button class="btn btn-sm" type="button" data-id="'+esc4(a.id)+'" onclick="ucAuxMarcar(this.dataset.id)">Presente</button></div>';
+      return '<div class="row"><div><b>'+esc4(a.apelido||a.nome||"Aluno")+'</b><small>'+(a.emFormacao?'Em formação':'')+'</small></div><input type="checkbox" class="ucAuxCh" data-id="'+esc4(a.id)+'" style="width:22px;height:22px"></div>';
     }).join(""):'<div class="empty">Nenhum aluno encontrado.</div>';
+  };
+  window.ucLoteCont=new Set(); window.ucLoteStream=null; window.ucLoteRaf=null; window.ucLoteUlt=""; window.ucLoteUltT=0;
+  function ucTokenDoTexto(txt){ var t=String(txt||"").trim(); var m=/[?&]tk=([^&#\s]+)/.exec(t); var v=m?decodeURIComponent(m[1]):t; return /^[A-Za-z0-9_-]{8,64}$/.test(v)?v:""; }
+  function ucAulaAberta(){ var a=(typeof ucAulaAtual!=="undefined"&&ucAulaAtual)||{}; return !!a.ativo; }
+  async function ucLoteMarcar(tk){
+    var msg=document.getElementById("ucLoteMsg"); msg.style.color="#b42318";
+    var al=lista.find(function(x){return x.tokenPerfil===tk;});
+    if(!al){ msg.textContent="QR não reconhecido nesta turma."; return; }
+    if(window.ucLoteCont.has(String(al.id))){ msg.textContent=(al.apelido||al.nome)+" já foi marcado nesta aula."; return; }
+    var aula=(typeof ucAulaAtual!=="undefined"&&ucAulaAtual)||{}; var hoje=hojeLocal();
+    try{
+      var ja=await db.collection("presencas").where("alunoId","==",String(al.id)).where("data","==",hoje).get();
+      if(!ja.empty){ window.ucLoteCont.add(String(al.id)); msg.textContent=(al.apelido||al.nome)+" já tem presença hoje."; return; }
+      var agora=new Date().toISOString();
+      await db.collection("presencas").add({alunoId:String(al.id),alunoNome:al.nome||al.apelido||"",alunoApelido:al.apelido||"",data:hoje,hora:horaLocal(),status:"aprovado",origem:"lote",tipo:"normal",aulaDoDia:String(aula.modalidade||""),professor:String(aula.professor||""),validadoPor:String(alunoAtual.apelido||alunoAtual.nome||""),validadoEm:agora,criadoEm:agora});
+      window.ucLoteCont.add(String(al.id));
+      msg.style.color="#157347"; msg.textContent=(al.apelido||al.nome)+" marcado.";
+      document.getElementById("ucLoteContagem").innerHTML="<b>"+window.ucLoteCont.size+" presente(s) nesta leitura</b>";
+    }catch(e){ msg.textContent="Sem conexão agora. Tente de novo."; }
+  }
+  window.ucLoteLigar=async function(){
+    var msg=document.getElementById("ucLoteMsg"); msg.style.color="#b42318"; msg.textContent="";
+    if(!("BarcodeDetector" in window)||!navigator.mediaDevices){ msg.textContent="Este navegador não tem leitor de QR. Use o Chrome atualizado."; return; }
+    if(!ucAulaAberta()){ msg.textContent="A leitura só funciona com a aula aberta."; return; }
+    try{
+      window.ucLoteStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      var v=document.getElementById("ucLoteVideo"); v.srcObject=window.ucLoteStream; await v.play();
+      var det=new BarcodeDetector({formats:["qr_code"]});
+      var loop=async function(){
+        if(!window.ucLoteStream) return;
+        try{
+          var codes=await det.detect(v);
+          if(codes&&codes.length){
+            var tk=ucTokenDoTexto(codes[0].rawValue); var agora=Date.now();
+            if(tk&&(tk!==window.ucLoteUlt||agora-window.ucLoteUltT>4000)){ window.ucLoteUlt=tk; window.ucLoteUltT=agora; await ucLoteMarcar(tk); }
+          }
+        }catch(e){}
+        window.ucLoteRaf=setTimeout(loop,350);
+      };
+      loop();
+    }catch(e){ msg.textContent="Permita a câmera e tente de novo."; }
+  };
+  window.ucLoteDesligar=function(){
+    if(window.ucLoteStream){ window.ucLoteStream.getTracks().forEach(function(t){t.stop();}); window.ucLoteStream=null; }
+    clearTimeout(window.ucLoteRaf);
+  };
+  window.ucAuxMarcarTodos=function(){
+    document.querySelectorAll(".ucAuxCh").forEach(function(c){ c.checked=true; });
+  };
+  window.ucAuxLote=async function(){
+    var msg=document.getElementById("ucAuxMsg"); msg.style.color="#b42318"; msg.textContent="";
+    var ids=[].map.call(document.querySelectorAll(".ucAuxCh:checked"),function(c){return c.dataset.id;});
+    if(!ids.length){ msg.textContent="Marque pelo menos um aluno."; return; }
+    var ok=0;
+    for(var k=0;k<ids.length;k++){ try{ await window.ucAuxMarcar(ids[k]); ok++; }catch(e){} }
+    msg.style.color="#157347"; msg.textContent=ok+" presença(s) registrada(s).";
+    document.querySelectorAll(".ucAuxCh:checked").forEach(function(c){ c.checked=false; });
   };
   window.ucAuxMarcar=async function(id){
     var a=lista.find(function(x){return String(x.id)===String(id);}); if(!a) return;
