@@ -10315,7 +10315,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     <button data-aba="batizado" onclick="abrir('batizado')">Batizado</button>
     <button data-aba="equipe" onclick="abrir('equipe')">Equipe</button>
     <button data-aba="dev" onclick="abrir('dev')">Dev</button>
-    <button data-aba="formacao" onclick="abrir('formacao')">Minha formação</button>
+    
   </nav>
   <div id="msgGeral" class="msg"></div>
 
@@ -10361,6 +10361,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   </div>
 
   <div id="abaCheckin" class="hidden">
+<div class="panel" id="auxPedidoPanel"><h3><i class="fa-solid fa-hand-point-up"></i> Check-in pelo auxiliar (aluno)</h3><small class="muted">O aluno auxiliar só consegue marcar presença dos alunos depois que você solicitar.</small><label class="field"><span>Aluno auxiliar</span><select id="auxPedSel"></select></label><div class="grid2"><button class="btn btn-primary" type="button" onclick="auxPedirSet(true)">Solicitar check-in</button><button class="btn" type="button" onclick="auxPedirSet(false)">Cancelar pedido</button></div><p id="auxPedMsg" class="msg"></p><div id="auxPedAtivos" style="margin-top:8px"></div></div>
+
     <div class="panel"><h3><i class="fa-regular fa-clock"></i> Check-in da aula</h3>
       <div class="row"><div><b id="ckStatus">—</b><small id="ckResumo"></small></div><span class="pill gray" id="ckPill">Desligado</span></div>
       <div class="grid2" style="margin-top:12px">
@@ -10471,7 +10473,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         <label class="field"><span>Nome completo</span><input id="fNome"></label>
         <label class="field"><span>Apelido</span><input id="fApelido"></label>
         <label class="field"><span>WhatsApp</span><input id="fWhats" inputmode="numeric"></label>
-        <label class="field"><span>Graduação</span><input id="fGrad"></label>
+        <label class="field"><span>Graduação</span><input id="fGrad" list="ucCordasLista" placeholder="Digite ou escolha a corda" autocomplete="off"><datalist id="ucCordasLista"><option value="Iniciante - Corda crua (branca)"><option value="Aluno - Crua e amarela"><option value="Aluno - Amarelo"><option value="Aluno - Crua e laranja"><option value="Aluno - Amarela e laranja"><option value="Aluno - Laranja"><option value="Aluno - Crua e azul"><option value="Aluno - Amarela e azul"><option value="Aluno - Laranja e azul"><option value="Aluno formado - Azul"><option value="Aluno formado - Azul e verde"><option value="Graduado - Verde"><option value="Graduado - Verde e roxa"><option value="Instrutor - Roxa"><option value="Instrutor - Roxa e marrom"><option value="Professor - Marrom"><option value="Contramestre - Marrom e vermelha"><option value="Mestre - Vermelha"></datalist></label>
         <label class="field"><span>Tempo de capoeira</span><input id="fTempo" placeholder="Ex: 5 anos"></label>
         <label class="field"><span>Dias da semana que pratica</span><input id="fDias" type="number" min="1" max="7" placeholder="Ex: 3"></label>
         <label class="field hidden" id="fProfBox"><span>Professor responsável (transferir aluno)</span><select id="fProf"></select></label>
@@ -10607,7 +10609,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     <label class="field" style="margin-top:12px"><span>Aluno</span><select id="avSemAluno" onchange="avSemCopiarAluno()"><option value="">Escolha o aluno…</option></select></label>
     <div class="grid2">
       <label class="field"><span>Período (ex.: 2026-S1)</span><input id="avSemPeriodo" placeholder="2026-S1"></label>
-      <label class="field"><span>Corda atual</span><select id="avSemCorda"><option value="Iniciante - Corda crua (branca)">Iniciante - Corda crua (branca)</option><option value="Aluno - Crua e amarela">Aluno - Crua e amarela</option><option value="Aluno - Amarela">Aluno - Amarela</option><option value="Aluno - Crua e laranja">Aluno - Crua e laranja</option><option value="Aluno - Amarela e laranja">Aluno - Amarela e laranja</option><option value="Aluno - Laranja">Aluno - Laranja</option><option value="Aluno - Crua e azul">Aluno - Crua e azul</option><option value="Aluno - Amarela e azul">Aluno - Amarela e azul</option><option value="Aluno - Laranja e azul">Aluno - Laranja e azul</option><option value="Aluno formado - Azul">Aluno formado - Azul</option><option value="Aluno formado - Azul e verde">Aluno formado - Azul e verde</option><option value="Graduado - Verde">Graduado - Verde</option><option value="Graduado - Verde e roxa">Graduado - Verde e roxa</option><option value="Instrutor - Roxa">Instrutor - Roxa</option><option value="Instrutor - Roxa e marrom">Instrutor - Roxa e marrom</option><option value="Professor - Marrom">Professor - Marrom</option><option value="Contramestre - Marrom e vermelha">Contramestre - Marrom e vermelha</option><option value="Mestre - Vermelha">Mestre - Vermelha</option></select></label>
+      <label class="field"><span>Corda atual</span><select id="avSemCorda"><option value="Iniciante - Corda crua (branca)">Iniciante - Corda crua (branca)</option><option value="Aluno - Crua e amarela">Aluno - Crua e amarela</option><option value="Aluno - Amarelo">Aluno - Amarelo</option><option value="Aluno - Crua e laranja">Aluno - Crua e laranja</option><option value="Aluno - Amarela e laranja">Aluno - Amarela e laranja</option><option value="Aluno - Laranja">Aluno - Laranja</option><option value="Aluno - Crua e azul">Aluno - Crua e azul</option><option value="Aluno - Amarela e azul">Aluno - Amarela e azul</option><option value="Aluno - Laranja e azul">Aluno - Laranja e azul</option><option value="Aluno formado - Azul">Aluno formado - Azul</option><option value="Aluno formado - Azul e verde">Aluno formado - Azul e verde</option><option value="Graduado - Verde">Graduado - Verde</option><option value="Graduado - Verde e roxa">Graduado - Verde e roxa</option><option value="Instrutor - Roxa">Instrutor - Roxa</option><option value="Instrutor - Roxa e marrom">Instrutor - Roxa e marrom</option><option value="Professor - Marrom">Professor - Marrom</option><option value="Contramestre - Marrom e vermelha">Contramestre - Marrom e vermelha</option><option value="Mestre - Vermelha">Mestre - Vermelha</option></select></label>
       <label class="field"><span>Idade</span><input id="avSemIdade" type="number" min="0" max="120"></label>
       <label class="field"><span>Anos de capoeira</span><input id="avSemAnos" type="number" min="0" max="80"></label>
     </div>
@@ -10627,7 +10629,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     <div class="panel" style="margin-top:12px"><b>Decisão final do professor</b>
       <div class="grid2" style="margin-top:8px">
         <label class="field"><span>Apto a receber corda?</span><select id="avSemAptoFinal"><option value="sim">Sim</option><option value="nao">Não</option></select></label>
-        <label class="field"><span>Corda a receber (revelada no Batizado)</span><input id="avSemCordaFinal" placeholder="Ex.: Aluno - Amarela"></label>
+        <label class="field"><span>Corda a receber (revelada no Batizado)</span><input id="avSemCordaFinal" placeholder="Ex.: Aluno - Amarelo"></label>
       </div>
     </div>
     <div class="grid2" style="margin-top:10px">
@@ -10677,10 +10679,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   </div>
 </div>
 <div id="abaFormacao" class="hidden">
-  <div class="section-title"><h2>Minha formação</h2><small>Seu acompanhamento como aluno em formação</small></div>
-  <div id="fmBox"><div class="empty">Carregando…</div></div>
+  
 </div>
 <div id="abaEquipe" class="hidden">
+
     <div class="panel"><h3><i class="fa-solid fa-building"></i> Cadastrar filial</h3>
       <label class="field"><span>Nome da filial</span><input id="flNome" placeholder="Ex.: Universo Capoeira — Niterói"></label>
       <label class="field"><span>Cidade / UF</span><input id="flCidade"></label>
@@ -10741,7 +10743,7 @@ function chaveLoginDe(v){ return "ch"+hashSenha("login::"+norm(v)); }
 function novoTokenPerfil(){ const b=new Uint8Array(24); (window.crypto||window.msCrypto).getRandomValues(b); return Array.from(b,x=>x.toString(16).padStart(2,"0")).join(""); }
 async function idsEscopo(){ if(!alunosOk) await lerAlunos(); return ehAdmin()?null:new Set(alunos.map(a=>a.id)); }
 function filtrarPorIds(arr,ids,getId){ return ids?arr.filter(x=>ids.has(getId(x))):arr; }
-function nomeFilialDe(p){ return p?(p.filialNome||"Filial"):"Pequena África (sede)"; }
+
 
 
 /* ===== Utilitários ===== */
@@ -10802,18 +10804,18 @@ function sair(){
 
 /* ===== Navegação entre abas (sem sobreposição) ===== */
 const ABAS=["inicio","checkin","alunos","avaliacao","emformacao","aula","batizado","equipe","dev","formacao"];
-const ABAS_FORMACAO=["formacao","checkin"];
+const ABAS_FORMACAO=["emformacao","checkin"];
 function aplicarPermissaoEquipe(){
   const restrito=!!(equipe&&equipe.papel==="formacao");
   document.body.classList.toggle("nao-admin",!ehAdmin());
   document.querySelectorAll(".tabs button").forEach(b=>{
     const a=b.dataset.aba;
-    b.classList.toggle("hidden", restrito ? ABAS_FORMACAO.indexOf(a)<0 : (a==="formacao"||(a==="equipe"&&!ehAdmin())));
+    b.classList.toggle("hidden", restrito ? ABAS_FORMACAO.indexOf(b.dataset.aba)<0 : (b.dataset.aba==="formacao"||(b.dataset.aba==="equipe"&&!ehAdmin())));
   });
 }
 function abrir(aba){
   if(!equipe){ msg("Entre na equipe para abrir este painel.","erro"); return; }
-  if(equipe.papel==="formacao"&&ABAS_FORMACAO.indexOf(aba)<0){ aba="formacao"; }
+  if(equipe.papel==="formacao"&&ABAS_FORMACAO.indexOf(aba)<0){ aba="emformacao"; }
   if(aba==="equipe"&&!ehAdmin()){ aba="inicio"; }
   ABAS.forEach(a=>$("aba"+a[0].toUpperCase()+a.slice(1)).classList.toggle("hidden",a!==aba));
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.aba===aba));
@@ -10909,14 +10911,16 @@ async function salvarAula(ativo){
 }
 async function renderPresencasHoje(){
   const pres=await presencasHoje();
-  $("ckLista").innerHTML=pres.length?pres.map(p=>'<div class="row"><div>'+esc(p.alunoApelido||p.alunoNome||"Aluno")+'<small>'+esc(p.hora||"—")+' · '+esc(p.origem||"")+'</small></div><span class="pill '+(p.status==="aprovado"?"":"gold")+'">'+(p.status==="aprovado"?"Presente":"Pendente")+'</span></div>').join(""):'<div class="empty">Nenhuma presença hoje.</div>';
+  $("ckLista").innerHTML=pres.length?pres.map(p=>'<div class="row"><div>'+esc(p.alunoApelido||p.alunoNome||"Aluno")+'<small>'+esc(p.hora||"—")+' · '+esc(p.aulaDoDia||"sem aula")+' · '+esc(p.origem||"")+'</small></div><span class="pill '+(p.status==="aprovado"?"":"gold")+'">'+(p.status==="aprovado"?"Presente":"Pendente")+'</span></div>').join(""):'<div class="empty">Nenhuma presença hoje.</div>';
 }
 function resCk(tipo,titulo,texto){ $("ckRes").innerHTML='<div class="res '+(tipo==="erro"?"erro":"")+'"><b>'+esc(titulo)+'</b><div>'+esc(texto)+'</div></div>'; }
 async function registrarPresenca(aluno, origem){
   if(!conectar()) return resCk("erro","Sem conexão","Não foi possível registrar.");
   const hoje=hojeISO(), id="ck_"+aluno.id+"_"+hoje;
+  const aulaCk=await lerAula().catch(()=>(aulaAtual||{}));
   try{
     await db.collection("presencas").doc(id).set({
+      aulaDoDia:String(aulaCk.modalidade||"Aula"), professor:equipe?(equipe.apelido||equipe.nome):"",
       alunoId:aluno.id, alunoNome:aluno.nome||aluno.apelido||"", alunoApelido:aluno.apelido||"",
       data:hoje, hora:horaAgora(), status:"aprovado", origem:origem, tipo:"normal",
       validadoPor:equipe?(equipe.apelido||equipe.nome):"", validadoEm:new Date().toISOString()
@@ -11548,10 +11552,7 @@ async function gravarLancamento(p,alvo,msgId){
     mostrar("Não foi possível lançar. Tente de novo.","erro");
   }
 }
-async function lancarAvaliacaoAluno(){
-  if(!alAtual) return;
-  return gravarLancamento("fLanc",{id:alAtual.id,nome:alAtual.nome||alAtual.apelido||""},"fLancMsg");
-}
+
 async function lancarAvaliacaoAba(){
   const id=$("avAluno")?$("avAluno").value:"";
   const a=(alunos||[]).find(x=>x.id===id)||((typeof alAtual!=="undefined"&&alAtual&&alAtual.id===id)?alAtual:null);
@@ -11779,7 +11780,7 @@ async function carregarCurriculoProf(){
   if(!box) return;
   if(!id){ box.innerHTML='<div class="empty">Escolha um aluno na aba.</div>'; return; }
   box.innerHTML='<div class="empty">Carregando…</div>';
-  const cols=["presencas","avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","certificados","curriculoAluno","formacaoProfessor","aulasFormacao","avaliacoesAptidaoProfessor"];
+  const cols=["presencas","avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","curriculoAluno","formacaoProfessor","aulasFormacao","avaliacoesAptidaoProfessor"];
   const res=await Promise.all(cols.map(c=>db.collection(c).where("alunoId","==",id).get().then(sn=>sn.docs.map(d=>d.data())).catch(()=>[])));
   const D={}; cols.forEach((c,i)=>D[c]=res[i]);
   const out=[];
@@ -11843,16 +11844,7 @@ async function carregarAbaAvaliacao(){
   avAtualizarPainel();
   carregarLancamentosAba();
 }
-async function carregarLancamentosAba(){
-  const id=$("avAluno")?$("avAluno").value:"", box=$("avLista");
-  if(!box) return;
-  if(!id){ box.innerHTML='<div class="empty">Escolha um aluno.</div>'; return; }
-  const cols=["avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","avaliacoesAptidaoProfessor","formacaoProfessor"];
-  const res=await Promise.all(cols.map(c=>db.collection(c).where("alunoId","==",id).get().then(s=>s.docs.map(d=>Object.assign({_col:c},d.data()))).catch(()=>[])));
-  const itens=[].concat(...res).sort((a,b)=>String(b.data||b.criadoEm||"").localeCompare(String(a.data||a.criadoEm||"")));
-  const rotulo=(x)=>x._col==="avaliacaoEnsinoFormacao"?"Ensino (formação)":x._col==="avaliacoesSemestrais"?"Semestral "+(x.periodo||""):x._col==="avaliacoes"?"Avaliação "+(x.subtipo||""):x._col==="avaliacoesAptidaoProfessor"?"Aptidão":"Formação";
-  box.innerHTML=itens.length?itens.map(x=>'<div class="row"><div><b>'+esc(x.titulo||x.resultadoLabel||"Registro")+'</b><small>'+esc(rotulo(x))+' · '+esc(dataBR(x.data||x.criadoEm))+(x.nota!=null?' · nota '+esc(x.nota):'')+'</small></div></div>').join(""):'<div class="empty">Nenhum lançamento para este aluno.</div>';
-}
+
 async function compartilharParabens(){
   const arq=await db.collection("arquivos").doc(cfgId("parabens_desempenho_anual")).get();
   const d=arq.exists?arq.data():{};
@@ -11995,25 +11987,14 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 <script>
 /* ===== Ajustes finais do painel do professor ===== */
-const CORDA_OFICIAL={"Crua e amarela":"Aluno - Crua e amarela","Amarela":"Aluno - Amarela","Crua e laranja":"Aluno - Crua e laranja","Amarela e laranja":"Aluno - Amarela e laranja","Laranja":"Aluno - Laranja","Crua e azul":"Aluno - Crua e azul","Amarela e azul":"Aluno - Amarela e azul","Laranja e azul":"Aluno - Laranja e azul","Azul":"Aluno formado - Azul"};
+const CORDA_OFICIAL={"Crua e amarela":"Aluno - Crua e amarela","Amarela":"Aluno - Amarelo","Crua e laranja":"Aluno - Crua e laranja","Amarela e laranja":"Aluno - Amarela e laranja","Laranja":"Aluno - Laranja","Crua e azul":"Aluno - Crua e azul","Amarela e azul":"Aluno - Amarela e azul","Laranja e azul":"Aluno - Laranja e azul","Azul":"Aluno formado - Azul"};
 function avSemSugerirCorda(corda,apto,idade,anos,semFaltas){
   const r=avSemSugerirCordaBruta(corda,apto,idade,anos,semFaltas);
   return CORDA_OFICIAL[r]||r;
 }
 window.__avLancCache={};
 window.avEditando=null;
-async function carregarLancamentosAba(){
-  const id=$("avAluno")?$("avAluno").value:"", box=$("avLista");
-  if(!box) return;
-  if(!id){ box.innerHTML='<div class="empty">Escolha um aluno.</div>'; return; }
-  const cols=["avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","avaliacoesAptidaoProfessor","formacaoProfessor"];
-  const res=await Promise.all(cols.map(c=>db.collection(c).where("alunoId","==",id).get().then(s=>s.docs.map(d=>Object.assign({_col:c,_id:d.id},d.data()))).catch(()=>[])));
-  const itens=[].concat(...res).sort((x,y)=>String(y.data||y.criadoEm||"").localeCompare(String(x.data||x.criadoEm||"")));
-  const rotulo=(x)=>x._col==="avaliacaoEnsinoFormacao"?"Ensino (formação)":x._col==="avaliacoesSemestrais"?"Semestral "+(x.periodo||""):x._col==="avaliacoes"?"Avaliação "+(x.subtipo||""):x._col==="avaliacoesAptidaoProfessor"?"Aptidão":"Formação";
-  const editavel=(x)=>["avaliacoes","avaliacoesAptidaoProfessor","formacaoProfessor"].indexOf(x._col)>=0;
-  window.__avLancCache={}; itens.forEach(x=>{window.__avLancCache[x._id]=x;});
-  box.innerHTML=itens.length?itens.map(x=>'<div class="row"><div><b>'+esc(x.titulo||x.resultadoLabel||"Registro")+'</b><small>'+esc(rotulo(x))+' · '+esc(dataBR(x.data||x.criadoEm))+(x.nota!=null?' · nota '+esc(x.nota):'')+'</small></div>'+(editavel(x)?'<button class="btn btn-sm" type="button" onclick="avEditarLancamento(\''+x._col+'\',\''+x._id+'\')">Editar</button>':'')+'</div>').join(""):'<div class="empty">Nenhum lançamento para este aluno.</div>';
-}
+
 window.avEditarLancamento=function(col,id){
   const x=(window.__avLancCache||{})[id]; if(!x) return;
   avEditando={col,id};
@@ -12229,11 +12210,11 @@ window.avSemSalvar=async function(){
     if(window.avSemEditando){
       await db.collection("avaliacoesSemestrais").doc(window.avSemEditando).update(Object.assign({},doc,{atualizadoEm:agora}));
       await db.collection("notificacoes").add({alunoId:id,mensagem:"Sua avaliação semestral "+(doc.periodo||"")+" foi atualizada. Resultado: "+doc.resultadoFinal+".",tipo:"avaliacoesSemestrais",criadoEm:agora,lida:false});
-      window.avSemEditando=null; msg.textContent="Avaliação semestral atualizada e aluno notificado.";
+      window.avSemEditando=null; msg.textContent="Avaliação semestral atualizada e aluno notificado."; parLimpar();
     } else {
       await db.collection("avaliacoesSemestrais").add(Object.assign({},doc,{criadoEm:agora}));
       await db.collection("notificacoes").add({alunoId:id,mensagem:"Sua avaliação semestral "+(doc.periodo||"")+" foi lançada. Resultado: "+doc.resultadoFinal+".",tipo:"avaliacoesSemestrais",criadoEm:agora,lida:false});
-      msg.textContent="Avaliação semestral salva e aluno notificado.";
+      msg.textContent="Avaliação semestral salva e aluno notificado."; parLimpar();
     }
     msg.className="msg ok"; publicarAlteracao(id).catch(()=>{}); carregarLancamentosAba();
   }catch(e){ console.warn(e); msg.textContent="Não foi possível salvar. Tente de novo."; msg.className="msg erro"; }
@@ -12781,7 +12762,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 /* ===== Cadastros inativos há mais de 14 dias: revisar e excluir (com confirmação) + backup ===== */
 const LIMPEZA_DIAS=14;
-const LIMPEZA_COLS=["presencas","avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","avaliacoesAptidaoProfessor","formacaoProfessor","aulasFormacao","provasFormacaoProfessor","certificados","curriculoAluno","notificacoes","arquivos","boletins","boletinsEscolares","solicitacoes","relatoriosSemanais","aulasAluno","avaliacoesSemanaisAuto","pagamentos","aulasRemuneradas"];
+const LIMPEZA_COLS=["presencas","avaliacoes","avaliacoesSemestrais","avaliacaoEnsinoFormacao","avaliacoesAptidaoProfessor","formacaoProfessor","aulasFormacao","provasFormacaoProfessor","curriculoAluno","notificacoes","arquivos","boletinsEscolares","solicitacoes","relatoriosSemanais","aulasAluno","avaliacoesSemanaisAuto","pagamentos","aulasRemuneradas"];
 function limpezaMsg(t,cls){ const m=document.getElementById("limpezaMsg"); if(m){ m.textContent=t; m.className="msg "+(cls||""); } }
 function limpezaData(v){ if(!v) return null; const d=new Date(String(v).length<=10?String(v)+"T12:00:00":v); return isNaN(d)?null:d; }
 async function limpezaCandidatos(){
@@ -13196,15 +13177,18 @@ window.lgModo="professor";
 function lgTrocarModo(m){
   window.lgModo=m;
   const sup=(m==="supervisor");
-  document.getElementById("lgModoProf").className="btn"+(sup?"":" btn-primary");
-  document.getElementById("lgModoSup").className="btn"+(sup?" btn-primary":"");
-  document.getElementById("lgSub").textContent=sup?"Acesso do supervisor geral do grupo":"Acesso da equipe";
-  document.getElementById("lgRotulo").textContent=sup?"Nome do supervisor":"Apelido ou nome";
-  const nome=document.getElementById("lgNome");
-  nome.placeholder=sup?"Mestre Antônio Capoeira":"Como você é conhecido na roda";
-  if(sup&&!nome.value) nome.value="Mestre Antônio Capoeira";
-  if(!sup&&nome.value==="Mestre Antônio Capoeira") nome.value="";
-  document.getElementById("lgErro").textContent="";
+  const el=(id)=>document.getElementById(id);
+  if(el("lgModoProf")) el("lgModoProf").className="btn"+(sup?"":" btn-primary");
+  if(el("lgModoSup")) el("lgModoSup").className="btn"+(sup?" btn-primary":"");
+  if(el("lgSub")) el("lgSub").textContent=sup?"Acesso do supervisor geral do grupo":"Acesso da equipe";
+  if(el("lgRotulo")) el("lgRotulo").textContent=sup?"Nome do supervisor":"Apelido ou nome";
+  const nome=el("lgNome");
+  if(nome){
+    nome.placeholder=sup?"Mestre Antônio Capoeira":"Como você é conhecido na roda";
+    if(sup&&!nome.value) nome.value="Mestre Antônio Capoeira";
+    if(!sup&&nome.value==="Mestre Antônio Capoeira") nome.value="";
+  }
+  if(el("lgErro")) el("lgErro").textContent="";
 }
 </script>
 <script>
@@ -13418,31 +13402,13 @@ async function tfListaAlunos(){
 }
 </script>
 
-<!-- UC: barra de áreas, filtro de alertas importantes e segundo plano -->
+<!-- UC: alertas importantes (professor): filtra antes do Firebase -->
 <script>
 (function(){
-  var IS_PROF=true;
-  var ALVO=IS_PROF?"aluno.html":"index.html";
-  var ROTULO=IS_PROF?"Área do Aluno":"Área do Professor";
-  var perguntou=false, ouvindo=false;
-  // só estes tipos viram alerta de segundo plano (filtrados no app do professor)
   var IMPORTANTES={avaliacaoSemanalPositiva:1,avaliacoesSemestrais:1,faltasExcesso:1,compromissoFormacao:1};
-  var TITULOS={avaliacaoSemanalPositiva:"Avaliação semanal",avaliacoesSemestrais:"Avaliação semestral",faltasExcesso:"Faltas",compromissoFormacao:"Compromisso na formação"};
-
-  function pronto(f){ if(document.readyState!=="loading") f(); else document.addEventListener("DOMContentLoaded",f); }
-  function msg(t){ if(typeof showToast==="function") showToast(t); else alert(t); }
-  function esperarDb(f){
-    var t=setInterval(function(){ if(typeof db!=="undefined" && db){ clearInterval(t); f(); } },500);
-    setTimeout(function(){ clearInterval(t); },20000);
-  }
-  function avisarSistema(t,b){
-    try{ if("Notification" in window && Notification.permission==="granted") new Notification(t,{body:b}); }catch(e){}
-  }
-
-  // ---- professor: filtra antes de ir ao Firebase. Notificação da tela continua igual;
-  // só os tipos importantes ganham uma cópia na coleção alertasAluno.
+  function esperarDb(f){ var t=setInterval(function(){ if(typeof db!=="undefined"&&db){ clearInterval(t); f(); } },500); setTimeout(function(){clearInterval(t);},20000); }
   function patchDb(){
-    if(!IS_PROF || typeof db==="undefined" || !db || db.__ucPatch) return;
+    if(typeof db==="undefined"||!db||db.__ucPatch) return;
     db.__ucPatch=true;
     var orig=db.collection.bind(db);
     db.collection=function(nome){
@@ -13451,9 +13417,9 @@ async function tfListaAlunos(){
       var add0=col.add.bind(col);
       col.add=function(dados){
         return add0(dados).then(function(ref){
-          if(dados && IMPORTANTES[dados.tipo]){
+          if(dados&&IMPORTANTES[dados.tipo]){
             return orig("alertasAluno").add({alunoId:dados.alunoId,tipo:dados.tipo,mensagem:dados.mensagem||"",criadoEm:dados.criadoEm||new Date().toISOString()})
-              .catch(function(e){ console.warn(e); }).then(function(){ return ref; });
+              .catch(function(e){console.warn(e);}).then(function(){return ref;});
           }
           return ref;
         });
@@ -13461,61 +13427,12 @@ async function tfListaAlunos(){
       return col;
     };
   }
-
-  // ---- aluno: escuta só os alertas importantes dele
-  function iniciarOuvinte(){
-    if(ouvindo) return; ouvindo=true;
-    var primeira=true;
-    db.collection("alertasAluno").where("alunoId","==",alunoAtual.id).onSnapshot(function(snap){
-      if(primeira){ primeira=false; return; }
-      snap.docChanges().forEach(function(c){
-        if(c.type!=="added") return;
-        var d=c.doc.data();
-        avisarSistema(TITULOS[d.tipo]||"Atualização no app", d.mensagem||"");
-      });
-    },function(){});
-  }
-
-  function perguntarSegundoPlano(){
-    if(document.getElementById("ucBgOv")) return;
-    var ov=document.createElement("div");
-    ov.id="ucBgOv";
-    ov.style.cssText="position:fixed;inset:0;background:rgba(7,19,22,.7);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px";
-    ov.innerHTML='<div style="background:#fff;color:#1e293b;border-radius:18px;padding:20px;max-width:380px;width:100%;font:15px/1.45 system-ui,sans-serif">'
-      +'<h3 style="margin:0 0 8px;font-size:18px">Usar em segundo plano?</h3>'
-      +'<p style="margin:0 0 10px">Avisar só sobre <b>avaliação semanal</b>, <b>avaliação semestral</b>, <b>excesso de faltas</b> e <b>compromisso na formação</b>, com o app aberto mas minimizado ou em outra aba.</p>'
-      +'<p style="margin:0 0 14px;font-size:12.5px;color:#64748b">O resto você vê quando abrir o app. Com o app totalmente fechado, nenhum aviso chega.</p>'
-      +'<button id="ucBgSim" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#157347;color:#fff;font-weight:700;margin-bottom:8px">Permitir</button>'
-      +'<button id="ucBgNao" type="button" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0b3c78;font-weight:700">Agora não</button></div>';
-    document.body.appendChild(ov);
-    document.getElementById("ucBgNao").onclick=function(){ ov.remove(); };
-    document.getElementById("ucBgSim").onclick=function(){
-      ov.remove();
-      if(!("Notification" in window)){ msg("Este navegador não permite avisos em segundo plano."); return; }
-      Notification.requestPermission().then(function(p){
-        if(p==="granted"){ esperarDb(iniciarOuvinte); }
-        else { msg("Sem permissão: os avisos ficam só dentro do app."); }
-      });
-    };
-  }
-
-  // exposto para o professor: aviso importante direto (ex.: faltas, compromisso na formação)
-  window.ucAvisoImportante=function(alunoId,tipo,mensagem){
-    return db.collection("notificacoes").add({alunoId:alunoId,mensagem:mensagem,tipo:tipo,criadoEm:new Date().toISOString(),lida:false});
-  };
-
+  var iniciou=false;
   setInterval(function(){
     patchDb();
-    var logado=IS_PROF ? (typeof equipe!=="undefined" && !!equipe) : (typeof alunoAtual!=="undefined" && !!alunoAtual);
-    if(logado && !perguntou){
-      perguntou=true;
-      if(IS_PROF){
-        if(typeof aplicarGraduacoesBatizado==="function"){
-          esperarDb(function(){ try{ Promise.resolve(aplicarGraduacoesBatizado()).catch(function(){}); }catch(e){} });
-        }
-      } else {
-        setTimeout(perguntarSegundoPlano,600);
-      }
+    if(typeof equipe!=="undefined"&&equipe&&!iniciou){
+      iniciou=true;
+      if(typeof aplicarGraduacoesBatizado==="function") esperarDb(function(){ try{ Promise.resolve(aplicarGraduacoesBatizado()).catch(function(){}); }catch(e){} });
     }
   },500);
 })();
@@ -13535,6 +13452,157 @@ async function tfListaAlunos(){
   }
   setInterval(trocar,800);
   trocar();
+})();
+</script>
+<!-- Aba Em formação: tudo que o professor avalia, por aluno em formação -->
+<script>
+(function(){
+  function ucEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function rotuloCampo(k){ var s=k.replace(/([A-Z])/g," $1").replace(/_/g," "); return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase(); }
+  var IGNORAR={_col:1,_l:1,alunoId:1,criadoEm:1,atualizadoEm:1,id:1,versao:1};
+  var COLECOES=[["avaliacoes","Avaliações semanais e anuais"],["avaliacoesSemestrais","Avaliações semestrais"],["avaliacaoEnsinoFormacao","Avaliação de ensino"],["avaliacoesAptidaoProfessor","Aptidão para dar aula"],["formacaoProfessor","Formação de professor"]];
+  function valorTexto(v){
+    if(v==null||v==="") return "—";
+    if(Array.isArray(v)) return v.map(valorTexto).join(", ");
+    if(typeof v==="object") return Object.keys(v).map(function(k){return rotuloCampo(k)+": "+valorTexto(v[k]);}).join(" · ");
+    return String(v);
+  }
+  function dataTexto(x){
+    var d=x.data||x.criadoEm; if(!d) return "";
+    var p=String(d).slice(0,10).split("-"); return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:String(d);
+  }
+  async function carregarLista(){
+    var box=document.getElementById("fmBox"); if(!box) return;
+    if(typeof db==="undefined"||!db){ box.innerHTML='<div class="empty">Entre na equipe para ver os alunos em formação.</div>'; return; }
+    box.innerHTML='<div class="empty">Carregando…</div>';
+    try{
+      var snap=await db.collection("alunos").where("emFormacao","==",true).get();
+      var lista=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).filter(function(a){return a.ativo!==false;});
+      if(!lista.length){ box.innerHTML='<div class="empty">Nenhum aluno em formação cadastrado.</div>'; return; }
+      box.innerHTML='<div class="field"><span>Aluno em formação</span><select id="fmSel"><option value="">Escolha o aluno…</option>'
+        +lista.map(function(a){return '<option value="'+ucEsc(a.id)+'">'+ucEsc(a.apelido||a.nome||"Aluno")+'</option>';}).join("")
+        +'</select></div><div id="fmAluno"></div>';
+      document.getElementById("fmSel").onchange=function(){ mostrarAluno(this.value); };
+    }catch(e){ box.innerHTML='<div class="empty">Não foi possível carregar. Verifique a internet.</div>'; }
+  }
+  async function mostrarAluno(id){
+    var out=document.getElementById("fmAluno"); if(!out) return;
+    if(!id){ out.innerHTML=""; return; }
+    out.innerHTML='<div class="empty">Carregando…</div>';
+    try{
+      var res=await Promise.all(COLECOES.map(function(c){
+        return db.collection(c[0]).where("alunoId","==",id).get()
+          .then(function(s){return s.docs.map(function(d){return Object.assign({_col:c[0],_l:c[1]},d.data());});})
+          .catch(function(){return [];});
+      }));
+      var pres=await db.collection("presencas").where("alunoId","==",id).get()
+        .then(function(s){return s.docs.map(function(d){return d.data();});}).catch(function(){return [];});
+      var html="";
+      COLECOES.forEach(function(c,i){
+        var itens=res[i].sort(function(a,b){return String(b.data||b.criadoEm||"").localeCompare(String(a.data||a.criadoEm||""));});
+        html+='<div class="panel" style="margin-top:12px"><h3>'+ucEsc(c[1])+' <small>('+itens.length+')</small></h3>';
+        if(!itens.length){ html+='<div class="empty">Nenhum registro.</div>'; }
+        itens.forEach(function(x){
+          html+='<div class="row" style="display:block;border-top:1px solid #e2e8f0;padding:8px 0"><b>'+ucEsc(x.titulo||x.resultadoLabel||c[1])+'</b> <small>'+ucEsc(dataTexto(x))+'</small>';
+          Object.keys(x).forEach(function(k){
+            if(IGNORAR[k]||k==="titulo"||k==="data"||k==="resultadoLabel") return;
+            html+='<div><small><b>'+ucEsc(rotuloCampo(k))+':</b> '+ucEsc(valorTexto(x[k]))+'</small></div>';
+          });
+          html+='</div>';
+        });
+        html+='</div>';
+      });
+      var testes=await db.collection("testesFormacaoRealizados").where("formacaoId","==",String(id)).get().then(function(s){return s.docs.map(function(d){return d.data();});}).catch(function(){return [];});
+      html+='<div class="panel" style="margin-top:12px"><h3>Testes de formação concluídos <small>('+testes.length+')</small></h3>'+(testes.length?testes.map(function(x){return '<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>'+ucEsc(x.tarefaNome||x.tarefa||"Tarefa")+'</b> <small>'+ucEsc(dataTexto(x))+'</small></div>';}).join(""):'<div class="empty">Nenhum teste concluído.</div>')+'</div>';
+      var aprov=pres.filter(function(p){return p.status==="aprovado";}).length;
+      var pend=pres.filter(function(p){return p.status==="pendente";}).length;
+      var atr=pres.filter(function(p){return p.atraso===true;}).length;
+      var atrJ=pres.filter(function(p){return p.atraso===true && p.atrasoJustificado===true;}).length;
+      html='<div class="panel" style="margin-top:12px"><h3>Compromisso (check-in)</h3>'
+        +'<div><small><b>Presenças aprovadas:</b> '+aprov+'</small></div>'
+        +'<div><small><b>Aguardando validação:</b> '+pend+'</small></div>'
+        +'<div><small><b>Atrasos:</b> '+atr+' · justificados: '+atrJ+'</small></div>'
+        +'<div><small>Faltas por semana ainda não são calculadas aqui.</small></div></div>'+html;
+      out.innerHTML=html;
+    }catch(e){ out.innerHTML='<div class="empty">Não foi possível carregar este aluno.</div>'; }
+  }
+  var _abrirOrig=window.abrir;
+  window.abrir=function(n){
+    var r=_abrirOrig.apply(this,arguments);
+    if(n==="emformacao"){ if(equipe&&equipe.papel==="formacao"){ carregarMinhaFormacao(); } else { carregarLista(); } }
+    return r;
+  };
+})();
+</script>
+<!-- Pedido de check-in ao aluno auxiliar -->
+<script>
+(function(){
+  function esc3(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  async function carregarAlunosPedido(){
+    var sel=document.getElementById("auxPedSel"); if(!sel) return;
+    var lista=[];
+    try{
+      var s=await db.collection("alunos").get();
+      lista=s.docs.map(function(d){return Object.assign({id:d.id},d.data());}).filter(function(a){return a.ativo!==false && (!equipe||equipe.papel==="mestre"||String(a.professorId||"")===String(equipe.id||""));});
+    }catch(e){}
+    lista.sort(function(a,b){return String(a.apelido||a.nome||"").localeCompare(String(b.apelido||b.nome||""));});
+    sel.innerHTML=lista.map(function(a){return '<option value="'+esc3(a.id)+'"'+(a.auxSolicitacao?' selected':'')+'>'+esc3(a.apelido||a.nome||"Aluno")+(a.auxSolicitacao?' (solicitado)':'')+'</option>';}).join("")||'<option value="">Nenhum aluno</option>';
+    var ativos=lista.filter(function(a){return a.auxSolicitacao;});
+    document.getElementById("auxPedAtivos").innerHTML=ativos.length?'<small><b>Com check-in liberado:</b> '+ativos.map(function(a){return esc3(a.apelido||a.nome);}).join(", ")+'</small>':'<small class="muted">Nenhum aluno auxiliar com check-in liberado.</small>';
+  }
+  window.auxPedirSet=async function(ligar){
+    var sel=document.getElementById("auxPedSel"), m=document.getElementById("auxPedMsg");
+    var id=sel&&sel.value; m.style.color="#b42318"; m.textContent="";
+    if(!id){ m.textContent="Escolha o aluno auxiliar."; return; }
+    try{
+      await db.collection("alunos").doc(String(id)).update({auxSolicitacao:!!ligar,auxSolicitadoEm:new Date().toISOString()});
+      m.style.color="#157347"; m.textContent=ligar?"Pedido enviado. O aluno já vê o check-in liberado.":"Pedido cancelado.";
+      carregarAlunosPedido();
+    }catch(e){ m.textContent="Não foi possível alterar. Verifique a internet."; }
+  };
+  var _abrir=window.abrir;
+  window.abrir=function(aba){ var r=_abrir.apply(this,arguments); if(aba==="checkin") carregarAlunosPedido(); return r; };
+})();
+</script>
+<!-- Aba única "Em formação": junta a antiga "Minha formação" -->
+<style>
+body.papel-formacao #abaEmformacao > *:not(#fmBox){display:none!important}
+</style>
+<script>
+(function(){
+  var _abrir=window.abrir;
+  window.abrir=function(aba){
+    if(aba==="formacao") aba="emformacao";
+    return _abrir.apply(this,[aba].concat(Array.prototype.slice.call(arguments,1)));
+  };
+  function juntar(){
+    var fm=document.getElementById("fmBox"), ab=document.getElementById("abaEmformacao");
+    if(fm&&ab&&fm.parentNode!==ab) ab.appendChild(fm);
+  }
+  document.addEventListener("DOMContentLoaded",juntar); juntar();
+  setInterval(function(){
+    document.body.classList.toggle("papel-formacao", !!(equipe&&equipe.papel==="formacao"));
+  },800);
+})();
+</script>
+<!-- Semanal: mensagem positiva ao aluno (o texto da tela não dispara o aviso original) -->
+<script>
+(function(){
+  var _la=window.lancarAvaliacaoAba;
+  if(typeof _la!=="function") return;
+  window.lancarAvaliacaoAba=async function(){
+    var tipo=(document.getElementById("avTipo")||{}).value||"";
+    var idAl=(typeof avAlunoSelecionadoId==="function")?avAlunoSelecionadoId():"";
+    var r=await _la.apply(this,arguments);
+    try{
+      var m=document.getElementById("avMsg");
+      if(tipo==="avaliacao_semanal" && idAl && m && /Nova avaliação lançada/.test(m.textContent||"")){
+        var frases=(typeof PROF_MSG_POSITIVAS!=="undefined")?PROF_MSG_POSITIVAS:["Continue assim!"];
+        await db.collection("notificacoes").add({alunoId:idAl,mensagem:frases[Math.floor(Math.random()*frases.length)],tipo:"avaliacaoSemanalPositiva",criadoEm:new Date().toISOString(),lida:false});
+      }
+    }catch(e){ console.warn("Mensagem semanal não enviada",e); }
+    return r;
+  };
 })();
 </script>
 </body>
