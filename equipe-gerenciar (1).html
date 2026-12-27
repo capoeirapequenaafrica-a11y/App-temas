@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerenciar equipe</title>
+<style>
+  body{font-family:sans-serif;margin:0;padding:12px;background:#f7f5ef;color:#1e293b}
+  h2{margin:4px 0 10px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  button{padding:10px 12px;border-radius:8px;border:1px solid #888;background:#fff;font-weight:700;cursor:pointer}
+  button.perigo{background:#b91c1c;color:#fff;border-color:#b91c1c}
+  button.principal{background:#5c3b8c;color:#fff;border-color:#5c3b8c}
+  .card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+  .card small{color:#555;display:block}
+  .msg{padding:8px;border-radius:8px;margin:8px 0}
+  .ok{background:#e8f5e9;color:#1b5e20}
+  .erro{background:#fdecea;color:#b91c1c}
+  .aviso{background:#fff7e0;color:#7a5a00}
+</style>
+</head>
+<body>
+<h2>Gerenciar cadastros da equipe</h2>
+<div id="status" class="msg aviso">Conectando…</div>
+<div class="bar">
+  <button id="btnRecarregar">Recarregar lista</button>
+  <button id="btnApagar" class="perigo">Apagar selecionados</button>
+  <button id="btnJuntar" class="principal">Juntar selecionados (escolher o que fica)</button>
+</div>
+<div id="lista"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = { apiKey: "AIzaSyDlmXcUACxQZ3QMjaQIXsJb_gUnv10P85A", authDomain: "project-10dd7ec8-159b-4351-90a.firebaseapp.com", projectId: "project-10dd7ec8-159b-4351-90a", storageBucket: "project-10dd7ec8-159b-4351-90a.firebasestorage.app", messagingSenderId: "944397472361", appId: "1:944397472361:web:f66ba584699859727b08f8" };
+const PROTEGIDO_PAPEIS = ["mestre"];
+let db=null, registros=[];
+
+function msg(t, tipo){ const el=document.getElementById("status"); el.textContent=t; el.className="msg "+(tipo||"aviso"); }
+function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function baixarBackup(nome, dados){
+  const blob=new Blob([JSON.stringify(dados,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=nome+"_"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".json"; a.click();
+}
+
+function conectarBanco(){
+  if(db) return true;
+  if(typeof firebase==="undefined"){ msg("Não carregou o Firebase. Verifique a internet e recarregue a página.","erro"); return false; }
+  if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  db=firebase.firestore();
+  return true;
+}
+async function iniciar(){
+  try{
+    if(!conectarBanco()) return;
+    try{ await firebase.auth().signInAnonymously(); }catch(e){ console.warn("login anônimo:",e); }
+    await carregar();
+  }catch(e){ msg("Não conectou: "+(e&&e.message?e.message:e),"erro"); }
+}
+
+async function carregar(){
+  msg("Lendo a coleção equipe…","aviso");
+  if(!conectarBanco()) return;
+  try{
+    const snap=await db.collection("equipe").get();
+    registros=snap.docs.map(d=>({id:d.id,dados:d.data()}));
+    desenhar();
+    msg(registros.length+" cadastro(s) na equipe. Marque os que quer apagar ou juntar.","ok");
+  }catch(e){
+    registros=[]; desenhar();
+    msg("Não consegui ler a equipe. Motivo: "+(e&&e.message?e.message:e),"erro");
+  }
+}
+
+function desenhar(){
+  const box=document.getElementById("lista");
+  if(!registros.length){ box.innerHTML="<p>Nenhum cadastro.</p>"; return; }
+  box.innerHTML=registros.map((r,i)=>{
+    const x=r.dados;
+    return `<div class="card"><input type="checkbox" data-i="${i}" style="margin-top:4px;transform:scale(1.4)">
+      <div><b>${esc(x.nome||"(sem nome)")}</b> ${x.apelido?"· "+esc(x.apelido):""}
+      <small>id: ${esc(r.id)}</small>
+      <small>papel: ${esc(x.papel||"—")} · pólo: ${esc(x.filialNome||x.filialId||"—")} · ativo: ${x.ativo===false?"não":"sim"}</small>
+      <small>e-mail: ${esc(x.email||"—")}</small>
+      <label><input type="radio" name="fica" value="${i}"> este é o que fica (ao juntar)</label></div></div>`;
+  }).join("");
+}
+
+function marcados(){
+  return [...document.querySelectorAll('input[type=checkbox][data-i]:checked')].map(c=>Number(c.dataset.i));
+}
+
+async function apagar(){
+  const idx=marcados();
+  if(!idx.length){ msg("Marque pelo menos um cadastro.","erro"); return; }
+  const sel=idx.map(i=>registros[i]);
+  const protegidos=sel.filter(r=>PROTEGIDO_PAPEIS.includes(r.dados.papel));
+  if(protegidos.length){ msg("Não apago o cadastro de mestre. Desmarque: "+protegidos.map(r=>r.dados.nome).join(", "),"erro"); return; }
+  if(!confirm("Vou apagar "+sel.length+" cadastro(s). Antes, baixo um backup deles. Continuar?")) return;
+  baixarBackup("backup_apagados", sel.map(r=>({id:r.id,dados:r.dados})));
+  try{
+    const lote=db.batch();
+    sel.forEach(r=>lote.delete(db.collection("equipe").doc(r.id)));
+    await lote.commit();
+    msg("Apagados "+sel.length+" cadastro(s).","ok");
+    await carregar();
+  }catch(e){ msg("Não apaguei. Motivo: "+(e&&e.message?e.message:e),"erro"); }
+}
+
+async function juntar(){
+  const idx=marcados();
+  if(idx.length<2){ msg("Marque pelo menos dois cadastros para juntar.","erro"); return; }
+  const fica=document.querySelector('input[name=fica]:checked');
+  if(!fica){ msg("Escolha qual cadastro fica (botão de rádio).","erro"); return; }
+  const ficaIdx=Number(fica.value);
+  if(!idx.includes(ficaIdx)){ msg("O cadastro escolhido para ficar precisa estar marcado.","erro"); return; }
+  const sel=idx.map(i=>registros[i]);
+  const principal=registros[ficaIdx];
+  const outros=sel.filter(r=>r.id!==principal.id);
+  if(outros.some(r=>PROTEGIDO_PAPEIS.includes(r.dados.papel))){ msg("Não junto cadastro de mestre.","erro"); return; }
+  // completa campos vazios do principal com os dos outros (não sobrescreve nada que já exista)
+  const novo={};
+  outros.forEach(r=>Object.keys(r.dados).forEach(k=>{
+    const vazio=principal.dados[k]===undefined||principal.dados[k]===null||principal.dados[k]==="";
+    if(vazio && r.dados[k]!==undefined && r.dados[k]!==null && r.dados[k]!=="" && novo[k]===undefined) novo[k]=r.dados[k];
+  }));
+  if(!confirm("Vou manter \""+(principal.dados.nome||principal.id)+"\", completar os campos vazios com os dados dos outros "+outros.length+" e apagar esses outros. Baixo um backup antes. Continuar?")) return;
+  baixarBackup("backup_juntados", sel.map(r=>({id:r.id,dados:r.dados})));
+  try{
+    const lote=db.batch();
+    if(Object.keys(novo).length) lote.set(db.collection("equipe").doc(principal.id),novo,{merge:true});
+    outros.forEach(r=>lote.delete(db.collection("equipe").doc(r.id)));
+    await lote.commit();
+    msg("Juntado. Ficou o cadastro \""+(principal.dados.nome||principal.id)+"\" e foram apagados "+outros.length+" duplicado(s).","ok");
+    await carregar();
+  }catch(e){ msg("Não juntei. Motivo: "+(e&&e.message?e.message:e),"erro"); }
+}
+
+document.getElementById("btnRecarregar").onclick=carregar;
+document.getElementById("btnApagar").onclick=apagar;
+document.getElementById("btnJuntar").onclick=juntar;
+iniciar();
+</script>
+</body>
+</html>
