@@ -1,6 +1,89 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>/* UC_JARVIS_NOTIF_DEV — Jarvis LIGADO (Anderson, 2027-01-01): notificações
+   não sobrepõem a tela; ficam na aba Dev (professor) / no Mais (aluno).
+   Avaliação semanal é a prioridade máxima: sempre no topo da lista. */
+window.UC_JARVIS_DESLIGADO=false;
+window.UC_JARVIS_NOTIF_DEV=true;
+window.UC_JARVIS_NOTIF=(function(){
+  var APP="aluno", CHAVE="uc_jarvis_notifs_"+APP, MAX=100;
+  function ler(){ try{ var v=JSON.parse(localStorage.getItem(CHAVE)||"[]"); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+  function gravar(l){ try{ localStorage.setItem(CHAVE,JSON.stringify(l.slice(0,MAX))); }catch(e){} }
+  function prioridade(tipo,texto){
+    var t=String(tipo||"")+" "+String(texto||"");
+    if(/semanal/i.test(t)) return 0;            /* prioridade máxima */
+    if(/cadastro/i.test(t)) return 3;
+    if(/diagn[oó]stico|integridade|sinapses/i.test(t)) return 4;
+    return 2;
+  }
+  function registrar(texto,opts){
+    opts=opts||{}; texto=String(texto||"").trim(); if(!texto) return null;
+    var lista=ler(), chave=opts.chave||null, agora=Date.now();
+    var item={chave:chave,tipo:opts.tipo||"",texto:texto,ts:agora,lida:false,
+              prioridade:(typeof opts.prioridade==="number"?opts.prioridade:prioridade(opts.tipo,texto))};
+    lista=lista.filter(function(n){ return chave ? n.chave!==chave : !(n.texto===texto&&n.tipo===item.tipo); });
+    lista.unshift(item); gravar(lista); render();
+    return item;
+  }
+  function listar(){
+    return ler().sort(function(a,b){ return (a.prioridade-b.prioridade)||(b.ts-a.ts); });
+  }
+  function remover(chave){ gravar(ler().filter(function(n){return n.chave!==chave;})); render(); }
+  function limpar(){ gravar([]); render(); }
+  function marcarLidas(){ gravar(ler().map(function(n){n.lida=true;return n;})); render(); }
+  function naoLidas(){ return ler().filter(function(n){return !n.lida;}).length; }
+  function escN(s){ return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function quando(ts){ try{ var d=new Date(ts); return d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+  var assinatura="";
+  function render(){
+    if(typeof document==="undefined"||!document.body) return;
+    var host=document.getElementById(APP==="professor"?"abaDev":"tab-mais");
+    if(!host) return;
+    var lista=listar(), sig=JSON.stringify(lista.map(function(n){return[n.chave,n.texto,n.ts,n.lida];}));
+    var painel=document.getElementById("ucJarvisNotifPanel");
+    if(painel&&sig===assinatura&&host.contains(painel)) return;
+    assinatura=sig;
+    if(!painel){
+      painel=document.createElement("div"); painel.id="ucJarvisNotifPanel"; painel.className="panel";
+      painel.style.cssText="margin-bottom:12px";
+      if(APP==="aluno"&&host.children[1]) host.insertBefore(painel,host.children[1]);
+      else if(host.firstChild) host.insertBefore(painel,host.firstChild);
+      else host.appendChild(painel);
+    } else if(!host.contains(painel)){ host.insertBefore(painel,host.firstChild); }
+    var itens=lista.map(function(n){
+      var semanal=n.prioridade===0;
+      return '<div class="row" style="display:block;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.25)'
+        +(semanal?';border-left:4px solid #d4a438;padding-left:8px':'')+'">'
+        +(semanal?'<b>⭐ Avaliação semanal — prioridade máxima</b><br>':'')
+        +escN(n.texto)+'<br><small>'+escN(quando(n.ts))+(n.lida?'':' · nova')+'</small></div>';
+    }).join("");
+    painel.innerHTML='<h3>🤖 Notificações do Jarvis'+(naoLidas()?' ('+naoLidas()+')':'')+'</h3>'
+      +(lista.length?itens:'<p class="msg">Nenhuma notificação.</p>')
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+      +'<button type="button" class="btn" id="ucJarvisNotifLidas">Marcar lidas</button>'
+      +'<button type="button" class="btn" id="ucJarvisNotifLimpar">Limpar</button></div>';
+    var b1=painel.querySelector("#ucJarvisNotifLidas"), b2=painel.querySelector("#ucJarvisNotifLimpar");
+    if(b1) b1.onclick=marcarLidas;
+    if(b2) b2.onclick=limpar;
+    /* contador discreto no cartão Dev do Mais (professor), sem flutuar */
+    if(APP==="professor"){
+      var card=document.querySelector('[data-uc-mais="dev"]');
+      if(card){ var bd=card.querySelector(".ucJarvisBadge");
+        if(naoLidas()){ if(!bd){bd=document.createElement("span");bd.className="ucJarvisBadge";card.appendChild(bd);}
+          bd.textContent=" ("+naoLidas()+")"; }
+        else if(bd) bd.remove();
+      }
+    }
+  }
+  if(typeof document!=="undefined"){
+    if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",render); else render();
+    setInterval(render,2000);
+  }
+  return {registrar:registrar,listar:listar,remover:remover,limpar:limpar,
+          marcarLidas:marcarLidas,naoLidas:naoLidas,render:render,prioridade:prioridade};
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f7f9" media="(prefers-color-scheme: light)">
@@ -3748,8 +3831,9 @@ let ucNotifVistas=new Set();
         if(c.type!=="added"||ucNotifVistas.has(c.doc.id))return;
         ucNotifVistas.add(c.doc.id);const n=c.doc.data();
         if(String(n.criadoEm||"")<window.__ucInicioApp)return;
-        showToast(n.mensagem||"Nova notificação");
-        if(window.Notification&&Notification.permission==="granted"){try{new Notification("Universo Capoeira",{body:n.mensagem||""})}catch(e){}}
+        if(n.origem==="jarvis"||n.tipo==="cadastroIncompleto"){ if(window.UC_JARVIS_NOTIF)UC_JARVIS_NOTIF.registrar(n.mensagem||"Nova notificação do Jarvis",{tipo:n.tipo||"jarvis",chave:"notif_"+c.doc.id}); }
+        else { showToast(n.mensagem||"Nova notificação");
+        if(window.Notification&&Notification.permission==="granted"){try{new Notification("Universo Capoeira",{body:n.mensagem||""})}catch(e){}} }
       });
     });
     setInterval(renderLembrete,60000);
@@ -7166,6 +7250,7 @@ if(typeof module!=="undefined"&&module.exports) module.exports=api;
 /* ===== UC_IA_LOCAL_UI — painel do assistente (só leitura, sem rede) ===== */
 (function(){
 "use strict";
+if(window.UC_JARVIS_DESLIGADO) return; /* Jarvis desligado: sem botão flutuante nem painel */
 var MODO = "aluno";
 function logado(){
   try{
@@ -8001,6 +8086,7 @@ var api={CAMPOS:CAMPOS, avaliar:avaliar, idade:idade, hojeISO:hojeISO,
 if(typeof window!=="undefined") window.UcCadastroIncompleto=api;
 if(typeof module!=="undefined" && module.exports){ module.exports=api; return; }
 if(typeof document==="undefined") return;
+if(window.UC_JARVIS_DESLIGADO) return; /* Jarvis desligado: sem aviso de cadastro, lembrete nem interruptor */
 
 /* ---------------- interface ---------------- */
 function esc(s){return window.UC_UTIL.escTrim(s);}
@@ -8054,28 +8140,11 @@ if(APP==="aluno"){
   function mostrarCard(a, av){
     fecharCard();
     lsSet("uc_cadastro_ja_avisei_"+a.id,"1"); /* uma unica vez */
-    card=document.createElement("section"); card.id="ucCadCard"; card.setAttribute("role","dialog");
-    card.setAttribute("aria-label","Aviso para terminar o cadastro");
-    card.innerHTML="<h3>🤖 Jarvis: falta terminar seu cadastro.</h3>"
-      +"<div class='ucCadBtns'><button type='button' id='ucCadCompletar'>Completar</button>"
-      +"<button type='button' id='ucCadDepois'>Agora não</button></div>"
-      +"<label class='ucCadSwitch'><span>Avisos para terminar o cadastro</span>"
-      +"<input type='checkbox' id='ucCadToggle' "+(ligado(a)?"checked":"")+"></label>";
-    document.body.appendChild(card);
-    card.querySelector("#ucCadCompletar").addEventListener("click",function(){ irCompletar(av); });
-    card.querySelector("#ucCadDepois").addEventListener("click",fecharCard);
-    card.querySelector("#ucCadToggle").addEventListener("change",function(ev){
-      salvarPreferencia(a, ev.target.checked);
-      if(!ev.target.checked) fecharCard();
-    });
+    if(window.UC_JARVIS_NOTIF)UC_JARVIS_NOTIF.registrar("Jarvis: falta terminar seu cadastro. Abra Mais → Meu cadastro.",{tipo:"cadastroIncompleto",chave:"cadastro_"+a.id});
   }
   function mostrarParabens(a){
     fecharCard();
-    card=document.createElement("section"); card.id="ucCadCard"; card.setAttribute("role","dialog");
-    card.innerHTML="<h3>🎉 Cadastro completo!</h3><p>Parabéns, seu cadastro está completo. Axé!</p>"
-      +"<div class='ucCadBtns'><button type='button' id='ucCadFechar'>Fechar</button></div>";
-    document.body.appendChild(card);
-    card.querySelector("#ucCadFechar").addEventListener("click",fecharCard);
+    if(window.UC_JARVIS_NOTIF)UC_JARVIS_NOTIF.registrar("Cadastro completo! Axé!",{tipo:"cadastroCompleto",chave:"cadastro_completo_"+a.id});
   }
   function desenharInterruptorPerfil(){
     var a=aluno(); if(!a) return;
@@ -8124,7 +8193,7 @@ if(APP==="aluno"){
     b.addEventListener("click",function(){
       var a=aluno(); if(!a) return;
       var av=avaliar(a,{fotoLocal:fotoLocal(a)});
-      if(av.completo) mostrarParabens(a); else { var ja=lsGet("uc_cadastro_ja_avisei_"+a.id); mostrarCard(a,av); lsSet("uc_cadastro_ja_avisei_"+a.id, ja||"0"); }
+      if(av.completo) mostrarParabens(a); else irCompletar(av);
     });
     box.appendChild(b);
   }
