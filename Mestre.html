@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b20">
+<title>Universo Capoeira · Área do Aluno e do Professor</title>
+<style>
+  :root{--bg:#071b20;--card:#10262a;--ink:#f1f8f4;--muted:#9fbaae;--ok:#20c77a;--gold:#e9bd61}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#081711;border-bottom:1px solid #1d3a31}
+  .marca{font-weight:800;font-size:14px;letter-spacing:.3px;line-height:1.2}
+  .marca small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
+  .trocar{display:flex;gap:6px;background:#0b1f1a;border:1px solid #1d3a31;border-radius:999px;padding:3px}
+  .trocar button{border:0;background:transparent;color:var(--muted);font:700 12px system-ui,sans-serif;padding:8px 12px;border-radius:999px;cursor:pointer;min-height:40px}
+  .trocar button[aria-selected="true"]{background:var(--ok);color:#06231a}
+  main{position:relative;flex:1;min-height:0}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+  iframe.oculta{visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">UNIVERSO CAPOEIRA<small>Pequena África · aplicativo mestre</small></div>
+  <div class="trocar" role="tablist" aria-label="Escolher área">
+    <button id="tAluno" role="tab" aria-selected="true" aria-controls="fAluno" onclick="mostrar('aluno')">Aluno</button>
+    <button id="tProf" role="tab" aria-selected="false" aria-controls="fProf" onclick="mostrar('prof')">Professor</button>
+  </div>
+</header>
+<main>
+  <!-- As duas áreas ficam carregadas ao mesmo tempo. A do aluno é o Index.html do repositório (não é alterada aqui). -->
+  <iframe id="fAluno" title="Área do Aluno" src="Index.html" allow="camera; microphone; clipboard-write"></iframe>
+  <iframe id="fProf" title="Área do Professor" src="Professor.html" class="oculta" allow="camera; microphone; clipboard-write"></iframe>
+</main>
+<script>
+  function mostrar(qual){
+    var aluno = qual==="aluno";
+    document.getElementById("fAluno").classList.toggle("oculta", !aluno);
+    document.getElementById("fProf").classList.toggle("oculta", aluno);
+    document.getElementById("tAluno").setAttribute("aria-selected", String(aluno));
+    document.getElementById("tProf").setAttribute("aria-selected", String(!aluno));
+    try{ localStorage.setItem("uc_mestre_ultima_area", qual); }catch(e){}
+  }
+  (function(){
+    var ult="aluno";
+    try{ ult = localStorage.getItem("uc_mestre_ultima_area") || "aluno"; }catch(e){}
+    mostrar(ult==="prof" ? "prof" : "aluno");
+  })();
+</script>
+</body>
+</html>
