@@ -13247,7 +13247,7 @@ function qstEstadoDeAtual(){
   return {sem,ens};
 }
 async function qstCarregar(){
-  if(qstCarregado||typeof db==="undefined"||!db) return;
+  if(qstCarregado||(typeof db==="undefined"||!db)||!db) return;
   try{ const d=await db.collection("config").doc(cfgId("questoesAvaliacao")).get(); if(d.exists) qstAplicar(d.data()); qstCarregado=true; }
   catch(e){ console.warn(e); }
 }
@@ -14775,7 +14775,7 @@ window.avDupAnalisar=async function(){
   avDupMsg("Analisando…");
   if(box) box.innerHTML="";
   try{
-    if(typeof db==="undefined"||!db){ avDupMsg("Firebase ainda não conectou. Aguarde e tente de novo.","erro"); return; }
+    if((typeof db==="undefined"||!db)||!db){ avDupMsg("Firebase ainda não conectou. Aguarde e tente de novo.","erro"); return; }
     var escopo=(document.getElementById("avDupEscopo")||{}).value||"aluno";
     var idAl="";
     if(escopo==="aluno"){
@@ -14966,7 +14966,7 @@ function evMarcarPresentes(){
   document.querySelectorAll(".evChk").forEach(x=>{ x.checked=p[x.value]===true; });
 }
 async function evCarregarLista(){
-  const box=document.getElementById("evLista"); if(!box||typeof db==="undefined"||!db) return;
+  const box=document.getElementById("evLista"); if(!box||(typeof db==="undefined"||!db)||!db) return;
   try{
     const snap=await db.collection("eventos").get();
     const dono=evScope();
@@ -15595,7 +15595,7 @@ async function tfListaAlunos(){
   var IMPORTANTES=(window.UCNotif&&UCNotif.IMPORTANTES)||{};
   function esperarDb(f){ var t=setInterval(function(){ if(typeof db!=="undefined"&&db){ clearInterval(t); f(); } },500); setTimeout(function(){clearInterval(t);},20000); }
   function patchDb(){
-    if(typeof db==="undefined"||!db||db.__ucPatch) return;
+    if((typeof db==="undefined"||!db)||!db||db.__ucPatch) return;
     db.__ucPatch=true;
     var orig=db.collection.bind(db);
     db.collection=function(nome){
@@ -15643,7 +15643,7 @@ async function tfListaAlunos(){
   }
   async function carregarLista(){
     var box=document.getElementById("fmBox"); if(!box) return;
-    if(typeof db==="undefined"||!db){ box.innerHTML='<div class="empty">Entre na equipe para ver os alunos em formação.</div>'; return; }
+    if((typeof db==="undefined"||!db)||!db){ box.innerHTML='<div class="empty">Entre na equipe para ver os alunos em formação.</div>'; return; }
     box.innerHTML='<div class="empty">Carregando…</div>';
     try{
       var snap=await db.collection("alunos").where("emFormacao","==",true).get();
@@ -15859,7 +15859,7 @@ body.papel-formacao #abaEmformacao > *:not(#fmBox){display:none!important}
   async function renderizar(id){
     var box=document.getElementById("efDetalhe"); if(!box) return;
     if(!id){ box.innerHTML=""; return; }
-    if(typeof db==="undefined"||!db){ box.innerHTML='<div class="empty">Conecte primeiro.</div>'; return; }
+    if((typeof db==="undefined"||!db)||!db){ box.innerHTML='<div class="empty">Conecte primeiro.</div>'; return; }
     box.innerHTML='<div class="empty">Carregando…</div>';
     var partes=await Promise.all(SECOES.map(function(s){ return buscar(s[0],s[2],id); }));
     var pres=await buscar("presencas","alunoId",id);
@@ -17328,7 +17328,7 @@ function jarvisMostrarRevisao(semana,lista){
 }
 JarvisApp.executarAvaliacaoSemanal=async function(){
   if(!jarvisFuncaoOn("avaliacaoSemanal")) return {desligado:true};
-  if(typeof db==="undefined"||!db||typeof alunos==="undefined"){ this.falar("Sem acesso ao banco."); return; }
+  if((typeof db==="undefined"||!db)||!db||typeof alunos==="undefined"){ this.falar("Sem acesso ao banco."); return; }
   var hoje=window.ucSemanaBase||new Date(), ini=inicioSemanaISO(hoje), fim=window.ucSemanaBase?[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,"0"),String(hoje.getDate()).padStart(2,"0")].join("-"):hojeISO();
   var ativos=(alunos||[]).filter(function(a){return a.ativo!==false;});
   var pres=(await db.collection("presencas").where("data",">=",ini).where("data","<=",fim).get()).docs.map(function(d){return d.data();});
@@ -18407,7 +18407,7 @@ async function criarAtiv(alunoId,alunoNome,data,item,origem,obj,prof,presId){
   var reg={alunoId:alunoId,alunoNome:alunoNome||"",atividade:item[0],data:data,semanaInicio:seg(data),objetivo:obj||"",minutosPlanejados:item[1],minutosRealizados:item[1],quantidade:null,metaQuantidade:null,resultado:"",dificuldade:"",observacaoProfessor:"",professor:prof||"",status:"aprovado",origem:origem,classificacao:item[2],presencaId:presId||"",criadoEm:new Date().toISOString()};
   try{return await db.runTransaction(async function(tx){var e=await tx.get(ref);if(e.exists)return 0;tx.set(ref,reg);return 1;});}catch(e){console.warn("[atividade]",e);return 0;}}
 async function sincPeriodo(ini,fim,usarRel){
-  if(typeof db==="undefined"||!db||typeof equipe==="undefined"||!equipe)return 0;
+  if((typeof db==="undefined"||!db)||!db||typeof equipe==="undefined"||!equipe)return 0;
   var ids=null;try{ids=await idsEscopo();}catch(e){}
   function ok(id){return!ids||typeof filtrarPorIds!=="function"||filtrarPorIds([{alunoId:id}],ids,function(x){return x.alunoId;}).length>0;}
   var n=0,quem=equipe.apelido||equipe.nome||"";
@@ -19835,7 +19835,7 @@ async function carregarListasLeituraProfessor(){
 (function(){
   function esc3(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function carregar(){
-    var box=document.getElementById("ucLesoesLista"); if(!box||typeof db==="undefined") return;
+    var box=document.getElementById("ucLesoesLista"); if(!box||(typeof db==="undefined"||!db)) return;
     db.collection("lesoes").where("lida","==",false).get().then(function(snap){
       var itens=snap.docs.map(function(d){return Object.assign({ref:d.ref},d.data());});
       box.innerHTML=itens.length?itens.map(function(x,i){return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>'+esc3(x.alunoNome||"Aluno")+'</b> · '+esc3(x.data||"")+'<br>'+esc3(x.descricao||"")+'<br><button type="button" class="btn btn-sm" data-ucvista="'+i+'">Marcar vista</button></div>';}).join(""):"<small>Nenhum aviso de lesão.</small>";
@@ -19860,7 +19860,7 @@ async function carregarListasLeituraProfessor(){
 (function(){
   function esc4(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function carregarDiario(){
-    var box=document.getElementById("ucDiarioProfLista"); if(!box||typeof db==="undefined") return;
+    var box=document.getElementById("ucDiarioProfLista"); if(!box||(typeof db==="undefined"||!db)) return;
     db.collection("diario").limit(80).get().then(function(snap){
       var itens=snap.docs.map(function(d){return d.data();}).sort(function(a,b){return String(b.criadoEm||"").localeCompare(String(a.criadoEm||""));}).slice(0,20);
       box.innerHTML=itens.length?itens.map(function(x){
@@ -22901,7 +22901,7 @@ if(APP==="professor"){
   }
   async function enviarLembrete(a, av){
     if(!podeEnviarLembrete(a, professorLigado())) return "bloqueado";
-    if(typeof db==="undefined" || !db || !navigator.onLine) return "offline";
+    if((typeof db==="undefined"||!db) || !db || !navigator.onLine) return "offline";
     var hoje=hojeISO(), ref=db.collection("notificacoes").doc(lembreteDocId(a.id,hoje));
     var snap=await ref.get();
     if(snap.exists) return "ja-enviado-hoje";
@@ -23370,7 +23370,7 @@ function instalarFichaAluno(){
     var r=await antes.apply(this,arguments);
     try{
       var id=(el("curAluno")&&el("curAluno").value)||(el("avAluno")&&el("avAluno").value)||"";
-      var box=el("avCurriculoBox");if(!id||!box||typeof db==="undefined"||!db)return r;
+      var box=el("avCurriculoBox");if(!id||!box||(typeof db==="undefined"||!db)||!db)return r;
       var cols=["eventos","presencas","curriculoAluno"];
       var res=await Promise.all(cols.map(function(c){
         var q=c==="eventos"?db.collection(c).get():db.collection(c).where("alunoId","==",String(id)).get();
