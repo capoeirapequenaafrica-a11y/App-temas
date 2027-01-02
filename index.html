@@ -2045,8 +2045,8 @@ window.ucBioLoginAluno=async function(){
     var rec=await ucBioAutenticar("aluno");
     var doc=await db.collection("alunos").doc(rec.userId).get();
     if(!doc.exists){ if(err) err.textContent="Cadastro não encontrado. Entre com senha e ative a biometria de novo."; return; }
-    var a=Object.assign({id:doc.id},doc.data());
-    if(a.ativo===false){ if(err) err.textContent="Cadastro inativo."; return; }
+    var a=await ucResolverUnificado(Object.assign({id:doc.id},doc.data()));
+    if(!a){ if(err) err.textContent="Cadastro inativo."; return; }
     formacaoDesbloqueada=false; alunoAtual=a; UCStore.set("uc_aluno_area_id",a.id);
     await garantirTokenPerfil();
     salvarCacheLocal();
@@ -2065,6 +2065,16 @@ document.addEventListener("DOMContentLoaded", function(){
   }catch(e){}
 });
 
+async function ucResolverUnificado(a){
+  // cadastro duplicado já unificado: o acesso passa para o cadastro que ficou
+  for(var i=0;i<3&&a&&a.unificadoPara;i++){
+    var k=await db.collection("alunos").doc(String(a.unificadoPara)).get();
+    if(!k.exists) return null;
+    a=Object.assign({id:k.id},k.data());
+  }
+  if(a&&a.ativo===false) return null;
+  return a;
+}
 async function ucBuscarAlunoPorLogin(nome, senha){
   const chave=chaveLoginDe(nome);
   const h=hashSenha(senha);
@@ -2073,7 +2083,7 @@ async function ucBuscarAlunoPorLogin(nome, senha){
   try{
     const snap=await db.collection("alunos").where("chavesLogin","array-contains",chave).get();
     let achado=null;
-    snap.forEach(doc=>{ const a={id:doc.id,...doc.data()}; if(!achado&&a.ativo!==false&&a.senhaHash===h) achado=a; });
+    snap.forEach(doc=>{ const a={id:doc.id,...doc.data()}; if(!achado&&(a.ativo!==false||a.unificadoPara)&&a.senhaHash===h) achado=a; });
     if(achado) return achado;
   }catch(e){ console.warn("login chavesLogin", e); }
   // 2) fallback: varre alunos ativos e compara apelido/nome (cadastros antigos sem chavesLogin)
@@ -2083,7 +2093,7 @@ async function ucBuscarAlunoPorLogin(nome, senha){
     snap.forEach(doc=>{
       if(achado) return;
       const a={id:doc.id,...doc.data()};
-      if(a.ativo===false) return;
+      if(a.ativo===false && !a.unificadoPara) return;
       if(a.senhaHash!==h) return;
       if(norm(a.apelido)===n || norm(a.nome)===n) achado=a;
     });
@@ -2201,7 +2211,7 @@ async function entrar(){
   if(!nome||!senha){$("loginErro").textContent="Informe seu nome ou apelido e sua senha.";return;}
   const btn=$("btnEntrar");btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Conferindo acesso...';
   try{
-    const achado=await ucBuscarAlunoPorLogin(nome, senha);
+    const achado=await ucResolverUnificado(await ucBuscarAlunoPorLogin(nome, senha));
     if(!achado){$("loginErro").textContent="Aluno não encontrado ou senha incorreta. Confira o apelido (ex.: jaguar) e a senha cadastrada.";return;}
     formacaoDesbloqueada=false;alunoAtual=achado;UCStore.set("uc_aluno_area_id",achado.id);
     await garantirTokenPerfil();
@@ -4385,6 +4395,7 @@ async function pubCarregarCurriculo(){
   function iniciarOuvinte(){ if(ouvindo||!window.UCNotif) return; ouvindo=true; UCNotif.ouvirAlertas(db,alunoAtual.id,avisarSistema); }
   function perguntarSegundoPlano(){
     if(document.getElementById("ucBgOv")) return;
+    try{ var ad=+localStorage.getItem("uc_bg_adiado"); if(ad && Date.now()-ad < 7*864e5) return; }catch(e){}
     var ov=document.createElement("div");
     ov.id="ucBgOv";
     ov.style.cssText="position:fixed;inset:0;background:rgba(7,19,22,.7);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px";
@@ -4395,7 +4406,7 @@ async function pubCarregarCurriculo(){
       +'<button id="ucBgSim" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#157347;color:#fff;font-weight:700;margin-bottom:8px">Permitir</button>'
       +'<button id="ucBgNao" type="button" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0b3c78;font-weight:700">Agora não</button></div>';
     document.body.appendChild(ov);
-    document.getElementById("ucBgNao").onclick=function(){ ov.remove(); };
+    document.getElementById("ucBgNao").onclick=function(){ try{ localStorage.setItem("uc_bg_adiado", String(Date.now())); }catch(e){} ov.remove(); };
     document.getElementById("ucBgSim").onclick=function(){
       ov.remove();
       if(!("Notification" in window)){ msg("Este navegador não permite avisos em segundo plano."); return; }
@@ -6554,9 +6565,9 @@ var n=0,t=setInterval(function(){if(instalar()||++n>120)clearInterval(t);},500);
   function carregarRanking(){
     var box=document.getElementById("ucRankingMes");
     if(!box||(typeof db==="undefined"||!db)) return;
-    db.collection("presencas").where("data",">=",inicioMes()).where("status","==","aprovado").get().then(function(snap){
+    db.collection("presencas").where("data",">=",inicioMes()).get().then(function(snap){
       var cont={};
-      snap.docs.forEach(function(d){ var p=d.data(); var k=p.alunoNome||p.alunoId||"—"; cont[k]=(cont[k]||0)+1; });
+      snap.docs.forEach(function(d){ var p=d.data(); if(p.status!=="aprovado") return; var k=p.alunoNome||p.alunoId||"—"; cont[k]=(cont[k]||0)+1; });
       var top=Object.keys(cont).map(function(k){return {n:k,t:cont[k]};}).sort(function(x,y){return y.t-x.t;}).slice(0,10);
       box.innerHTML=top.length?top.map(function(r,i){return "<div>"+(i+1)+". "+esc2(r.n)+" — <b>"+r.t+"</b> treino(s)</div>";}).join(""):"<small>Nenhum treino aprovado neste mês ainda.</small>";
     }).catch(function(e){ box.innerHTML='<small style="color:#ef7777">Ranking indisponível. Motivo: '+esc2(e&&e.message?e.message:e)+'</small>'; });
@@ -6671,7 +6682,8 @@ window.ucDesenharAptidao=function(c){
       var d=await db.collection("alunos").doc(id).get();
       if(UCStore.get("uc_aluno_area_id")!==id||alunoAtual) return;
       var x=d.exists?d.data():null;
-      if(!x||x.ativo===false||x.juntadoEm){ UCStore.del("uc_aluno_area_id"); ucTelaApp(false); return; }
+      if(x&&x.unificadoPara){ var kd=await db.collection("alunos").doc(String(x.unificadoPara)).get(); if(kd.exists){ d=kd; x=kd.data(); UCStore.set("uc_aluno_area_id",kd.id); } }
+      if(!x||x.ativo===false){ UCStore.del("uc_aluno_area_id"); ucTelaApp(false); return; }
       formacaoDesbloqueada=false; alunoAtual=Object.assign({id:d.id},x);
       try{ salvarCacheLocal(); }catch(e){}
       try{ await carregarDados(); }catch(e){ console.warn("carregarDados",e); }
@@ -8253,21 +8265,7 @@ var TODAS=["inicio","cadastro","checkin","carteirinha","curriculo","presencas","
 function el(id){return window.UC_UTIL.el(id);}
 function card(aba,icone,nome,desc){return '<button type="button" class="uc-mais-card" data-uc-mais="'+aba+'" aria-label="Abrir '+nome+'"><i class="fa-solid '+icone+'"></i>'+nome+(desc?'<span>'+desc+'</span>':'')+'</button>'}
 var mais=document.createElement("section");mais.id="tab-mais";mais.className="hidden";
-mais.innerHTML='<h3 class="uc-mais-titulo">Mais</h3>'
-+'<div class="uc-mais-secao">Minha trajetória</div><div class="uc-mais-grade">'
-+card("curriculo","fa-book-open","Currículo","")
-+card("graduacao","fa-medal","Graduação","")
-+card("batizado","fa-water","Batizado","")
-+'</div><div class="uc-mais-grade" style="margin-top:10px">'
-+card("avaliacoes","fa-chart-line","Avaliações","")
-+card("desempenho","fa-chart-column","Meu desempenho","")
-+card("pagamentos","fa-money-bill-wave","Pagamentos","")
-+card("documentos","fa-folder-open","Documentos","")
-+card("formacao","fa-graduation-cap","Formação","")
-+'</div><div class="uc-mais-secao">Meu perfil</div><div class="uc-mais-grade">'
-+card("perfil","fa-user-pen","Meu perfil","")
-+card("cadastro","fa-id-card","Meu cadastro","")
-+'</div>';
+mais.innerHTML='<h3 class="uc-mais-titulo">Menu</h3>'+'<div class="uc-mais-secao">Meu progresso</div><div class="uc-mais-grade">'+card("curriculo","fa-book-open","Currículo","")+card("graduacao","fa-medal","Graduação","")+card("avaliacoes","fa-chart-line","Avaliações","")+card("desempenho","fa-chart-column","Meu desempenho","")+'</div><div class="uc-mais-secao">Batizado</div><div class="uc-mais-grade">'+card("batizado","fa-water","Batizado","")+'</div><div class="uc-mais-secao">Minha conta</div><div class="uc-mais-grade">'+card("perfil","fa-user-pen","Meu perfil","")+card("cadastro","fa-id-card","Meu cadastro","")+card("documentos","fa-folder-open","Documentos","")+card("pagamentos","fa-money-bill-wave","Pagamentos","")+card("formacao","fa-graduation-cap","Formação","")+'</div>';
 var app=el("appView");if(app)app.appendChild(mais);
 /* Cadastro dentro do Perfil: atalho no topo da tela de perfil */
 var perfil=el("tab-perfil");
@@ -8279,7 +8277,7 @@ if(perfil&&!el("ucPerfilCadastro")){
  perfil.insertBefore(b,perfil.children[1]||null);
 }
 var nav=document.createElement("nav");nav.id="ucBottomNav";nav.setAttribute("aria-label","Navegação principal do aluno");
-nav.innerHTML=[["inicio","fa-house","Início"],["checkin","fa-circle-check","Check-in"],["carteirinha","fa-id-card","Carteirinha"],["presencas","fa-calendar-check","Presenças"],["mais","fa-ellipsis","Mais"]]
+nav.innerHTML=[["inicio","fa-house","Início"],["checkin","fa-circle-check","Check-in"],["carteirinha","fa-id-card","Carteirinha"],["presencas","fa-calendar-check","Presenças"],["mais","fa-ellipsis","Menu"]]
  .map(function(x){return '<button type="button" data-uc-nav="'+x[0]+'" aria-label="'+x[2]+'"><i class="fa-solid '+x[1]+'"></i>'+x[2]+'</button>'}).join("");
 document.body.appendChild(nav);
 function emFormacao(){try{return !!((typeof alunoAtual!=="undefined"&&alunoAtual&&alunoAtual.emFormacao)||(typeof formacaoDesbloqueada!=="undefined"&&formacaoDesbloqueada))}catch(e){return false}}
@@ -9509,5 +9507,11 @@ button{min-height:48px}
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",tentar); else tentar();
 })();
 </script>
+<style>/* correção: rótulos da barra inferior sem quebrar no meio da palavra */
+#ucBottomNav button{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-size:12px!important;padding-left:2px!important;padding-right:2px!important}
+</style>
+<style>/* NFC desligado até a configuração das carteirinhas (UC_NFC_ATIVO=false) */
+.panel:has(#nfcLoginEstadoLabel){display:none!important}
+</style>
 </body>
 </html>
