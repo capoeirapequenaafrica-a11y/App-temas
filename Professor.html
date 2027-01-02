@@ -11634,7 +11634,8 @@ window.ucBioLoginProf=async function(){
       var da=await db.collection("alunos").doc(rec.userId).get();
       if(da.exists) alvo=Object.assign({id:da.id},da.data(),{papel:"formacao"});
     }
-    if(!alvo||alvo.ativo===false){ $("lgErro").textContent="Cadastro não encontrado. Entre com senha e ative a biometria de novo."; return; }
+    if(alvo&&alvo.ativo===false){ $("lgErro").textContent="Acesso de professor desativado. Peça à ADM para reativar."; return; }
+    if(!alvo){ $("lgErro").textContent="Cadastro não encontrado. Entre com senha e ative a biometria de novo."; return; }
     if(alvo.papel!=="mestre"&&alvo.papel!=="admin"&&alvo.papel!=="formacao"&&alvo.papel!=="professor"){
       $("lgErro").textContent="Seu cadastro está sem papel definido. Peça ao mestre para corrigir."; return;
     }
@@ -12049,10 +12050,10 @@ function renderAlunos(){
    else {
      box+=ucInativosCache.map(function(a){
        var ativo=a.ativo!==false;
-       var status=ativo?'<small style="color:#2e7d32">Ativo</small>':'<small style="color:#b00020">Inativo</small>';
+       var status=a.unificadoPara?'<small style="color:#64748b">Unificado: os dados estão no cadastro principal (não reative)</small>':(ativo?'<small style="color:#2e7d32">Ativo</small>':'<small style="color:#b00020">Inativo</small>');
        var arq=a.arquivadoMotivo?'<small>Arquivado: '+esc(a.arquivadoMotivo)+'</small>':'';
        var btn='';
-       if(!ativo && !a.arquivadoMotivo) btn+='<button class="btn btn-sm" data-uc-ativar="'+esc(a.id)+'" onclick="ativarCadastroInativo(this.dataset.ucAtivar)">Ativar</button> ';
+       if(!ativo && !a.arquivadoMotivo && !a.unificadoPara) btn+='<button class="btn btn-sm" data-uc-ativar="'+esc(a.id)+'" onclick="ativarCadastroInativo(this.dataset.ucAtivar)">Ativar</button> ';
        if(!a.arquivadoMotivo && a.professorId!==donoEscopo() && (ehAdmin()||!a.professorId)) btn+='<button class="btn btn-sm" data-uc-trazer="'+esc(a.id)+'" onclick="ucTrazerParaMinhaLista(this.dataset.ucTrazer)">Trazer para minha lista</button>';
        return '<div class="linha-aluno"><div>'+esc(a.apelido||a.nome||"Aluno")+'<small>'+esc(a.nome||"")+'</small>'+status+arq+'</div>'+btn+'</div>';
      }).join('')+'</div>';
@@ -13579,6 +13580,13 @@ async function ucSalvarProfessorPublico(id,p){
     throw e;
   }
 }
+function ucEhProfessorParaLista(u){
+  // mesma regra de papel, mas mantém os inativos para a ADM poder reativar
+  if(!u) return false;
+  var p=String(u.papel||"").toLowerCase();
+  if(p==="mestre"||p==="formacao") return false;
+  return p==="professor"||p==="equipe"||p==="dev"||p==="";
+}
 function ucEhPapelProfessor(u){
   if(!u||u.ativo===false) return false;
   var p=String(u.papel||"").toLowerCase();
@@ -13616,7 +13624,8 @@ function renderEquipeAba(){
     const n=professoresCache.filter(p=>p.filialId===f.id).length;
     return '<div class="row"><div>'+esc(f.nome||"Filial")+'<small>'+esc(f.cidade||"")+(f.cidade?" · ":"")+(f.pequenaAfrica?"usa o logo da Pequena África":"só símbolo do Universo Capoeira")+' · '+n+' professor(es)</small></div><button class="btn btn-sm" onclick="alternarFilial(\''+esc(f.id)+'\')">'+(f.ativo===false?"Ativar":"Desativar")+'</button></div>';
   }).join(""):'<div class="empty">Nenhuma filial cadastrada além da sede.</div>';
-  $("prLista").innerHTML=professoresCache.length?professoresCache.slice().sort((a,b)=>String(a.apelido||a.nome||"").localeCompare(String(b.apelido||b.nome||""),"pt-BR")).map(p=>{
+  var _lpLista=(equipeTodos||[]).filter(ucEhProfessorParaLista);
+  $("prLista").innerHTML=_lpLista.length?_lpLista.slice().sort((a,b)=>String(a.apelido||a.nome||"").localeCompare(String(b.apelido||b.nome||""),"pt-BR")).map(p=>{
     const nAl=alunos.filter(a=>a.professorId===p.id).length;
     return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="border:0;padding:0 0 8px"><div>'+esc(p.apelido||p.nome||"Professor")+'<small>'+esc(p.nome||"")+' · '+esc(p.filialNome||"Filial")+(nAl?' · '+nAl+' aluno(s)':'')+'</small></div><span class="pill '+(p.ativo===false?"red":"")+'">'+(p.ativo===false?"Inativo":"Ativo")+'</span></div>'+
       '<div class="grid2"><input id="prNovaSenha_'+esc(p.id)+'" type="password" autocomplete="new-password" placeholder="Nova senha" style="padding:9px;border:1px solid var(--line);border-radius:10px"><button class="btn btn-sm" onclick="trocarSenhaProf(\''+esc(p.id)+'\')">Trocar senha</button></div>'+
@@ -13681,7 +13690,7 @@ async function alternarFilial(id){
   catch(e){ console.warn(e); msg("Não foi possível alterar a filial.","erro"); }
 }
 async function alternarProfessor(id){
-  const p=professoresCache.find(x=>x.id===id); if(!p||!conectar()) return;
+  const p=(equipeTodos||[]).find(x=>x.id===id); if(!p) return msg("Professor não encontrado. Atualize a lista e tente de novo.","erro"); if(!conectar()) return;
   try{ await db.collection("equipe").doc(id).set({ativo:p.ativo===false},{merge:true}); await carregarProfessoresAdmin(); renderEquipeAba(); }
   catch(e){ console.warn(e); msg("Não foi possível alterar o acesso.","erro"); }
 }
@@ -24371,5 +24380,8 @@ button{min-height:48px}
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",tentar); else tentar();
 })();
 </script>
+<style>/* NFC desligado até a configuração das carteirinhas (UC_NFC_ATIVO=false) */
+.sw:has(#nfcSw){display:none!important}
+</style>
 </body>
 </html>

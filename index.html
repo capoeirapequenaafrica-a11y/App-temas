@@ -5177,7 +5177,7 @@ async function pubCarregarCurriculo(){
 (function(){
   function alEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   async function alAtualizarInicio(){
-    if(typeof alunoAtual==="undefined"||!alunoAtual||typeof db==="undefined"||!db) return;
+    if(typeof alunoAtual==="undefined"||!alunoAtual||(typeof db==="undefined"||!db)||!db) return;
     try{
       var sp=await ucSnapAluno("presencas");
       dados.presencas=sp.docs.map(function(d){return d.data();});
@@ -5190,7 +5190,7 @@ async function pubCarregarCurriculo(){
     if(document.getElementById("statAvaliacoes")) document.getElementById("statAvaliacoes").textContent=String((dados.avaliacoes||[]).length);
   }
   async function alMostrarTipos(){
-    var sec=document.getElementById("tab-inicio"); if(!sec||typeof db==="undefined"||!db) return;
+    var sec=document.getElementById("tab-inicio"); if(!sec||(typeof db==="undefined"||!db)||!db) return;
     var box=document.getElementById("ucTiposAulaBox");
     if(!box){ box=document.createElement("div"); box.id="ucTiposAulaBox"; box.className="panel"; box.style.marginTop="12px"; sec.appendChild(box); }
     try{
@@ -5207,7 +5207,7 @@ async function pubCarregarCurriculo(){
 <script>
 (function(){
   async function alAtualizarAvaliacoes(){
-    if(typeof alunoAtual==="undefined"||!alunoAtual||typeof db==="undefined"||!db) return;
+    if(typeof alunoAtual==="undefined"||!alunoAtual||(typeof db==="undefined"||!db)||!db) return;
     var id=String(alunoAtual.id);
     try{
       var sv=await db.collection("avaliacoes").where("alunoId","==",id).get();
@@ -5793,14 +5793,14 @@ function seg(d){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()-((x.getDay()
 function lst(a){return a&&a.length?a.map(X).join("; "):"—";}
 var A=[],R=[];
 /* dados do aluno: atividades aprovadas e relatórios de dificuldades (uma única leitura, reaproveitada por todas as telas) */
-async function car(){try{if(typeof alunoAtual==="undefined"||!alunoAtual||!alunoAtual.id||typeof db==="undefined"||!db)return;var id=String(alunoAtual.id);
+async function car(){try{if(typeof alunoAtual==="undefined"||!alunoAtual||!alunoAtual.id||(typeof db==="undefined"||!db)||!db)return;var id=String(alunoAtual.id);
  var r=await Promise.all([db.collection("atividadesAluno").where("alunoId","==",id).get(),db.collection("relatoriosDificuldades").where("alunoId","==",id).get()]);
  A=r[0].docs.map(function(d){return d.data();}).filter(function(x){return x.status==="aprovado";});R=r[1].docs.map(function(d){return d.data();});}catch(e){console.warn(e);}}
 function somar(o,k,m){o[k]=(o[k]||0)+m;}
 function bl(o,t){var k=Object.keys(o).sort();return k.length?"<div class='it'><b>"+t+"</b>"+k.map(function(x){return"<div>"+X(x)+": "+(o[x]/60).toFixed(1)+" h ("+o[x]+" min)</div>";}).join("")+"</div>":"";}
 /* plano semanal cadastrado pelo professor (domingo): mostrado no cartão "Treino da semana" */
 var DN=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"],DK=["dom","seg","ter","qua","qui","sex","sab"];
-window.ucxPlanoSemana=async function(){try{if(typeof ucCfgId!=="function"||typeof db==="undefined"||!db)return"";var h=new Date(),w=seg(iso(h)),c=[w];
+window.ucxPlanoSemana=async function(){try{if(typeof ucCfgId!=="function"||(typeof db==="undefined"||!db)||!db)return"";var h=new Date(),w=seg(iso(h)),c=[w];
  if(h.getDay()===0){var n=new Date(w+"T12:00:00");n.setDate(n.getDate()+7);c.unshift(iso(n));}
  for(var i=0;i<c.length;i++){var d=await db.collection("config").doc(ucCfgId("planejamentoSemanal_"+c[i])).get();
   if(d.exists&&d.data().dias){var P=d.data().dias,hoje=DK[h.getDay()];
@@ -6553,7 +6553,7 @@ var n=0,t=setInterval(function(){if(instalar()||++n>120)clearInterval(t);},500);
   function nomeAluno(){ var x=(typeof alunoAtual!=="undefined"&&alunoAtual)?alunoAtual:{}; return {id:x.id||"",nome:x.apelido||x.nome||""}; }
   function carregarRanking(){
     var box=document.getElementById("ucRankingMes");
-    if(!box||typeof db==="undefined") return;
+    if(!box||(typeof db==="undefined"||!db)) return;
     db.collection("presencas").where("data",">=",inicioMes()).where("status","==","aprovado").get().then(function(snap){
       var cont={};
       snap.docs.forEach(function(d){ var p=d.data(); var k=p.alunoNome||p.alunoId||"—"; cont[k]=(cont[k]||0)+1; });
@@ -8554,7 +8554,7 @@ function instalarFichaAluno(){
     var r=await antes.apply(this,arguments);
     try{
       var id=(el("curAluno")&&el("curAluno").value)||(el("avAluno")&&el("avAluno").value)||"";
-      var box=el("avCurriculoBox");if(!id||!box||typeof db==="undefined"||!db)return r;
+      var box=el("avCurriculoBox");if(!id||!box||(typeof db==="undefined"||!db)||!db)return r;
       var cols=["eventos","presencas","curriculoAluno"];
       var res=await Promise.all(cols.map(function(c){
         var q=c==="eventos"?db.collection(c).get():db.collection(c).where("alunoId","==",String(id)).get();
